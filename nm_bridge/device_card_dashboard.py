@@ -5,10 +5,10 @@ import re
 import time
 from pathlib import Path
 try:
-    from .climate_cards import config, prepare
+    from .climate_cards import config, prepare, configure_command
     from .control_engine import digest
 except ImportError:
-    from climate_cards import config, prepare
+    from climate_cards import config, prepare, configure_command
     from control_engine import digest
 
 def integration(engine,payload):
@@ -30,6 +30,7 @@ def integration(engine,payload):
                 w=widgets[0];c=config(layout['project'],entity,w['name'])
                 if w.get('command_mode')=='off_only':c['actions']=['off']
                 elif w['type']=='light':c['actions']=['on','off']
+                configure_command(c,w)
                 cards.append(c)
             args={} if path=='lovelace' else {'url_path':path}
             try:current=ws.call('lovelace/config',**args)

@@ -37,3 +37,25 @@ test('manual colors dispatch only after an explicit action and reject capability
  card.ok=true;card.config.actions=['off'];assert.equal(card.colorControls(),'');await assert.rejects(card.applyColor('rgb','#ffffff'));assert.equal(calls.length,2);
  card.config.actions=undefined;card.a.supported_color_modes=['brightness'];await assert.rejects(card.applyColor('temperature',2700));assert.equal(calls.length,2);
 });
+
+test('group summaries use only explicit deduplicated members and report missing feedback',()=>{
+ const states={'light.a':{state:'off'},'light.b':{state:'on'},'light.c':{state:'unavailable'},'cover.a':{state:'closed'},'cover.b':{state:'open',attributes:{current_position:50}},'cover.c':{state:'open',attributes:{current_position:100}}};
+ assert.equal(ctx.ndGroupSummary([],states,false),'Comando di gruppo');
+ assert.equal(ctx.ndGroupSummary(['light.a','light.a'],states,false),'Tutte spente');
+ assert.equal(ctx.ndGroupSummary(['light.a','light.b'],states,false),'1/2 accese');
+ assert.match(ctx.ndGroupSummary(['light.a','light.c'],states,false),/stati mancanti/);
+ assert.equal(ctx.ndGroupSummary(['cover.a'],states,true),'Tutte chiuse');
+ assert.match(ctx.ndGroupSummary(['cover.a','cover.b'],states,true),/Posizioni diverse/);
+ assert.equal(ctx.ndGroupSummary(['cover.b','cover.c'],states,true),'Posizioni diverse');
+ assert.match(ctx.ndGroupSummary(['cover.a','cover.missing'],states,true),/1\/2 stati disponibili/);
+});
+test('command-only unknown is usable, unavailable stays blocked and only the general entity receives commands',async()=>{
+ let Card;const calls=[];class Base{state(id){return this._hass.states[id]}available(id){return !!this.state(id)&&!['unknown','unavailable'].includes(this.state(id).state)}attrs(){return this.state(this.config.entity)?.attributes||{}}message(){}async service(){throw Error('Unexpected base call')}}
+ const c=vm.createContext({HTMLElement:class{},window:{},customElements:{whenDefined:()=>Promise.resolve(),get:n=>n==='nm-climate-card'?Base:null,define:(n,v)=>{if(n==='nm-device-card')Card=v}}});vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../nm_bridge/nm-device-card.js'),'utf8'),c);await Promise.resolve();
+ const card=new Card();card.config={entity:'cover.general',command_only:true,group_members:['cover.a']};card._hass={states:{'cover.general':{state:'unknown',attributes:{supported_features:15}}},callService:async(...a)=>calls.push(a)};
+ assert.equal(card.available('cover.general'),true);assert.equal(JSON.stringify(card.commands()),JSON.stringify(['open','close','stop']));await card.command('open');assert.equal(calls.length,1);assert.equal(calls[0][2].entity_id,'cover.general');await assert.rejects(card.command('position',50));
+ card._hass.states['cover.general'].state='unavailable';await assert.rejects(card.command('close'));assert.equal(calls.length,1);
+ card.config={entity:'light.off',actions:['off']};card._hass.states['light.off']={state:'unknown',attributes:{supported_color_modes:['brightness']}};
+ assert.equal(card.reading(),'Comando di gruppo');await card.command('off');await assert.rejects(card.command('on'));assert.equal(calls[1][1],'turn_off');assert.equal(calls[1][2].entity_id,'light.off');
+ card.config={entity:'light.off'};assert.equal(card.available('light.off'),false);
+});

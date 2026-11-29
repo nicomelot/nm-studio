@@ -6,9 +6,9 @@ Never write Home Assistant storage, register entities, or call services.
 import re
 import hashlib
 try:
-    from .climate_cards import config as climate_card_config, prepare as prepare_climate_cards
+    from .climate_cards import configure_command, config as climate_card_config, prepare as prepare_climate_cards
 except ImportError:
-    from climate_cards import config as climate_card_config, prepare as prepare_climate_cards
+    from climate_cards import configure_command, config as climate_card_config, prepare as prepare_climate_cards
 import json
 
 try:
@@ -78,6 +78,7 @@ def generate(layout, entities):
                 if re.fullmatch("[a-f0-9]{64}",layout.get("project","")) and ident.split(".")[0] in ("light","cover","switch","climate"):
                     card=climate_card_config(layout.get('project',''),ident,w['name'])
                     if w['type']=='light':card['actions']=['on','off']
+                    configure_command(card,w)
                 if w.get('command_mode') == 'off_only':
                     card = {'type': 'button', 'name': w['name'], 'icon': 'mdi:power',
                             'show_state': False, 'grid_options': {'columns': 12},
