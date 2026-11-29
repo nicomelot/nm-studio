@@ -88,3 +88,14 @@ In Strumenti avanzati → Widget KNX, i pulsanti di aggiunta restano visibili. N
 Ogni campo KNX permette di cercare un GA importato o inserirlo manualmente. L’inserimento configura NM Control: non crea il GA in ETS e non programma dispositivi. I GA manuali rimangono selezionabili dopo ricaricamento della bozza; i collegamenti ETS e i DPT restano da verificare.
 
 «Duplica con incremento GA» prepara fino a 50 copie per volta (massimo 200 widget). Gli incrementi, anche negativi, si applicano separatamente ai tre livelli di tutti i GA compilati, senza riporto tra livelli. L’anteprima mostra gli indirizzi prima/dopo e segnala GA assenti, scollegati o con codifica non verificata. DPT esplicitamente incompatibili, comandi principali duplicati e indirizzi fuori intervallo bloccano l’intera operazione. Le copie mantengono stanza, visibilità e comportamento ON/OFF o solo OFF; hanno nomi distinti e nessuna associazione HA. Non vengono installate o comandate entità. Dopo la verifica, creare le copie in bozza, assegnare le stanze e salvare le funzioni.
+
+
+### Riepiloghi stanza nella Panoramica (5.45)
+
+Genera Panoramica aggiunge una card NM per ogni stanza selezionata, sopra i controlli esistenti. Mostra le misure di temperatura e umidità disponibili (sensori dedicati, altrimenti misure del clima), luci accese rispetto alle luci con stato disponibile e aperture rilevate. Conserva le unità delle sonde e mostra separatamente le misure multiple; non inventa medie o temperature mancanti. I dispositivi sconosciuti, indisponibili o rimossi sono segnalati e non conteggiati come spenti.
+
+Gli avvisi comprendono una porta/finestra aperta nella stessa stanza mentre un clima riporta heating/cooling, un binary_sensor di classe problem attivo, oppure dispositivi senza stato. Il raggruppamento Da assegnare non genera avvisi di correlazione finestra/clima. Modalità heat/cool senza attività effettiva non basta a generare l’avviso. Non deduce la manutenzione dei filtri dal nome: richiede una segnalazione problem selezionata.
+
+Mostra dispositivi apre l’elenco; toccare una lettura o un avviso apre i dettagli HA. La card non invia servizi né comandi; gli eventuali controlli dei dettagli HA restano quelli dell’entità. Gli avvisi sono un riepilogo visivo aggiornato da HA mentre la vista è aperta, non notifiche persistenti né automazioni in background.
+
+L’aggiornamento dell’add-on non riscrive la plancia. Aprire il generatore e verificare l’anteprima: le viste già personalizzate o rimosse in HA restano intatte. Per vedere i nuovi riepiloghi senza alterare una vista personalizzata creare una nuova Panoramica. Preferiti, popup, associazioni e programmi precedenti restano disponibili.

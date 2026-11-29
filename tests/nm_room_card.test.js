@@ -1,0 +1,25 @@
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const ctx=vm.createContext({HTMLElement:class{},customElements:{get:()=>false,define:()=>{}}});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../nm_bridge/nm-room-card.js'),'utf8'),ctx);
+const item=(entity,kind='homeassistant')=>({entity,name:entity,kind});
+const state=(state,attributes={})=>({state,attributes});
+test('selected room entities only; unavailable is not off and mode alone is not activity',()=>{
+ const config={room:'Casa / Sala',entities:[item('light.a'),item('light.b'),item('binary_sensor.window'),item('climate.room')]};
+ const states={'light.a':state('on'),'light.b':state('unavailable'),'binary_sensor.window':state('on',{device_class:'window'}),'climate.room':state('heat',{hvac_action:'idle',current_temperature:20}),'light.other':state('on')};
+ let result=ctx.nmRoomSummary(config,states);assert.equal(result.lightsOn,1);assert.equal(result.lights.length,1);assert.equal(result.missing.length,1);assert.equal(result.alerts.length,1);
+ states['climate.room'].attributes.hvac_action='heating';result=ctx.nmRoomSummary(config,states);assert.equal(result.alerts.length,2);assert.equal(result.alerts[0].entities.length,2);
+ assert.equal(ctx.nmRoomSummary({...config,room:'Da assegnare'},states).alerts.length,1);
+ states['binary_sensor.window'].state='unavailable';result=ctx.nmRoomSummary(config,states);assert.equal(result.open.length,0);assert.equal(result.alerts.length,1);
+});
+test('temperature uses measured sensors with units; missing measurement is never zero',()=>{
+ const config={entities:[item('sensor.temp'),item('sensor.bad'),item('climate.room'),item('sensor.humidity')]};
+ const states={'sensor.temp':state('68',{device_class:'temperature',unit_of_measurement:'°F'}),'sensor.bad':state('',{device_class:'temperature'}),'climate.room':state('heat',{current_temperature:21,current_humidity:44}),'sensor.humidity':state('unknown',{device_class:'humidity'})};
+ let result=ctx.nmRoomSummary(config,states,'°C');assert.equal(result.temperatures.length,1);assert.equal(result.temperatures[0].value,68);assert.equal(result.temperatures[0].unit,'°F');assert.equal(result.humidity[0].value,44);
+ states['sensor.temp'].state='unavailable';result=ctx.nmRoomSummary(config,states,'°C');assert.equal(result.temperatures[0].value,21);
+ states['climate.room'].attributes.current_temperature=null;assert.equal(ctx.nmRoomSummary(config,states).temperatures.length,0);
+});
+test('deduplicates selected identities and aggregate lights, ignores unrelated binary sensors',()=>{
+ const config={entities:[item('light.a'),item('light.a'),item('light.group'),item('switch.socket'),item('binary_sensor.motion'),item('binary_sensor.filter')]};
+ const states={'light.a':state('on'),'light.group':state('on',{entity_id:['light.a']}),'switch.socket':state('on'),'binary_sensor.motion':state('on',{device_class:'motion'}),'binary_sensor.filter':state('on',{device_class:'problem'})};
+ const result=ctx.nmRoomSummary(config,states);assert.equal(result.lightsOn,1);assert.equal(result.open.length,0);assert.equal(result.alerts.length,1);assert.equal(result.alerts[0].entities[0].entity,'binary_sensor.filter');
+});

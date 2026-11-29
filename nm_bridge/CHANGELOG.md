@@ -1,3 +1,9 @@
+## 5.45.0
+
+- Panoramica HA con riepiloghi stanza live: temperature, umidità, luci accese e aperture dei dispositivi selezionati.
+- Avvisi locali per aperture con riscaldamento/raffrescamento effettivo, segnalazioni problema e stati non disponibili; accesso ai dettagli senza comandi automatici.
+- Le viste personalizzate e i preferiti restano conservati; i riepiloghi si aggiungono con anteprima del generatore o creando una nuova Panoramica.
+
 ## 5.44.2
 
 - Ripristinato l’accesso esplicito a Simulazione LAB dagli strumenti avanzati, separato dall’installazione KNX reale.
