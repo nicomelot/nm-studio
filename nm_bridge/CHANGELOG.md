@@ -1,5 +1,7 @@
 ## 5.53.0
 
+- Planimetria: un tocco sui dispositivi apre direttamente il controllo Home Assistant, eliminando la finestra intermedia. Punti di documentazione e rete conservano le schede tecniche.
+
 - Popup luci con cursore verticale della luminosità e pulsante unico di accensione/spegnimento; il trascinamento invia il comando al rilascio.
 - Popup tapparelle con apertura percentuale e comandi Apri/Ferma/Chiudi. I comandi generali conservano soltanto le azioni consentite, senza percentuali fittizie.
 - Colore e temperatura del bianco raccolti in una sezione richiudibile; programmazione e ferie restano nelle opzioni esistenti.
