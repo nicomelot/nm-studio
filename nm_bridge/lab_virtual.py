@@ -40,9 +40,9 @@ def _owned_package(content):
         return True
     try:
         data = json.loads(content)
-        if not isinstance(data, dict) or not data or set(data) - {"input_boolean", "input_number", "input_button", "template", "climate"}:
+        if not isinstance(data, dict) or not data or set(data) - {"input_boolean", "input_number", "input_button", "input_select", "template", "climate"}:
             return False
-        for domain in ("input_boolean", "input_number", "input_button"):
+        for domain in ("input_boolean", "input_number", "input_button", "input_select"):
             if not isinstance(data.get(domain, {}), dict) or any(not key.startswith("nm_lab_") for key in data.get(domain, {})):
                 return False
         for group in data.get("template", []):

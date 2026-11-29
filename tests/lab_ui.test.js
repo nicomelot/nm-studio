@@ -13,7 +13,7 @@ test('all inline application scripts remain valid JavaScript',()=>{
 });
 
 function harness(candidates){
- const ids=Object.fromEntries(['lab-edit-rooms','lab-open-dashboard','lab-room-filter','lab-step-help','lab-prev','lab-next','project-save','project-label','lab-stage','lab-real-path','lab-filter','lab-kind-filter','lab-status','lab-check','lab-setup','lab-install','lab-dashboard-check','lab-dashboard-publish'].map(id=>[id,{disabled:true,textContent:'',value:''}]));
+ const ids=Object.fromEntries(['lab-demo-devices','lab-edit-rooms','lab-open-dashboard','lab-room-filter','lab-step-help','lab-prev','lab-next','project-save','project-label','lab-stage','lab-real-path','lab-filter','lab-kind-filter','lab-status','lab-check','lab-setup','lab-install','lab-dashboard-check','lab-dashboard-publish'].map(id=>[id,{disabled:true,textContent:'',value:'',checked:false}]));
  const rows=candidates.map((d,i)=>{
   const kind={value:d.kind},room={value:d.room},name={value:d.name};
   return {dataset:{index:String(i)},checked:d.selected!==false,closest:()=>({querySelector:s=>s==='.lab-kind'?kind:s==='.lab-name'?name:room}),kind,room,name};
@@ -71,10 +71,12 @@ test('changing room invalidates reviewed plan and empty selection performs no wr
  assert.equal(h.calls.length,1);
 });
 
-test('empty recognition still shows diagnostic laboratory panel',()=>{
+test('empty recognition offers demo bank but rejects empty installation',async()=>{
  const h=harness([]);
  assert.match(h.html,/Nessuna funzione riconosciuta/);
- assert.match(h.html,/id="lab-check" class="primary" disabled/);
+ assert.match(h.html,/id="lab-demo-devices"/);
+ await h.ids['lab-check'].onclick();assert.equal(h.calls.length,0);
+ assert.match(h.ids['lab-status'].textContent,/Seleziona da 1 a 200/);
 });
 
 test('room picker exposes choices independently of current text',()=>{
@@ -86,10 +88,10 @@ test('room picker exposes choices independently of current text',()=>{
 
 test('saving captures all reviews including deselected functions and edited names',async()=>{
  const h=harness([{kind:'light',command:'1/1/0',name:'L1',room:'Magazzino'},{kind:'cover',command:'1/2/0',name:'T1',room:'Sala',selected:false}]);
- h.ids['project-label'].value='Nuova FR';h.rows[0].name.value='Luce ufficio';
+ h.ids['lab-demo-devices'].checked=true;h.ids['project-label'].value='Nuova FR';h.rows[0].name.value='Luce ufficio';
  await h.ids['project-save'].onclick();
  const saved=h.calls.find(c=>c.path==='projects/save');
- assert.equal(saved.body.label,'Nuova FR');assert.equal(saved.body.reviews.length,2);
+ assert.equal(saved.body.demo_devices,true);assert.equal(saved.body.label,'Nuova FR');assert.equal(saved.body.reviews.length,2);
  assert.equal(saved.body.reviews[0].name,'Luce ufficio');assert.equal(saved.body.reviews[1].selected,false);
  assert.equal(h.ids['lab-stage'].value,'install');
 });
@@ -124,4 +126,11 @@ test('technical panels are moved without losing their elements or handlers',()=>
  assert.equal(content.children[0],lab);assert.equal(content.children.length,3);
  assert.equal(technical.parent,content.children[2]);assert.equal(technical.onclick(),42);
  assert.equal(importer.parent,content.children[1]);
+});
+
+test('demo bank works without ETS candidates and changing it invalidates preview',async()=>{
+ const h=harness([]);h.ids['lab-demo-devices'].checked=true;h.ids['lab-demo-devices'].onchange();
+ await h.ids['lab-check'].onclick();assert.equal(h.calls[0].body.demo_devices,true);assert.equal(h.calls[0].body.devices.length,0);
+ assert.equal(h.ids['lab-install'].disabled,false);
+ h.ids['lab-demo-devices'].checked=false;h.ids['lab-demo-devices'].onchange();assert.equal(h.ids['lab-install'].disabled,true);
 });

@@ -1,3 +1,9 @@
+## 5.50.0
+
+- Panoramica stanza: elenco automatico delle luci accese e delle tapparelle non chiuse; gruppi e comandi generali esclusi dai doppi conteggi, feedback mancanti segnalati separatamente.
+- LAB: banco prova facoltativo con termostato, luce RGB e VMC, anche senza corrispondenti dispositivi ETS. Simulazioni isolate dal bus KNX.
+- Scelta del banco prova salvata con la revisione del progetto; dashboard dedicata e aggiornamento del pacchetto LAB con backup.
+
 ## 5.49.0
 
 - Importazione VMC/ventilatori gia presenti in Home Assistant come entita fan.

@@ -31,6 +31,34 @@ class LabDevicesTests(unittest.TestCase):
         provisioning=patch('nm_bridge.dashboard_publisher.prepare_climate_cards')
         provisioning.start();self.addCleanup(provisioning.stop)
 
+    def test_demo_bank_is_opt_in_deterministic_and_isolated(self):
+        request = {**project(()), 'demo_devices': True}
+        plan = build(request)
+        self.assertEqual(plan['counts'], {'climate': 1, 'fan': 1, 'rgb': 1})
+        self.assertFalse(plan['knx_traffic'])
+        self.assertEqual(plan['sha256'], build(request)['sha256'])
+        self.assertTrue(all('_demo_' in d['entity_id'] for d in plan['manifest']))
+        self.assertEqual(preview(request, inventory(request))['summary']['tiles'], 3)
+        package = json.loads(plan['yaml'])
+        helpers = {f'{domain}.{key}' for domain in ('input_boolean', 'input_number', 'input_select') for key in package.get(domain, {})}
+        def walk(value):
+            if isinstance(value, dict):
+                if 'action' in value:
+                    self.assertIn(value['target']['entity_id'], helpers)
+                    self.assertNotIn('knx', value['action'])
+                for child in value.values(): walk(child)
+            elif isinstance(value, list):
+                for child in value: walk(child)
+        walk(package)
+        self.assertNotIn('knx', package)
+        from nm_bridge.lab_virtual import _owned_package
+        self.assertTrue(_owned_package(plan['yaml'].encode()))
+        for invalid in ('true', 1, None):
+            with self.assertRaises(ValueError): build({**request, 'demo_devices': invalid})
+        self.assertNotIn('rgb', build(project())['counts'])
+        too_many = [{ 'kind': 'light', 'command': f'1/0/{i}', 'name': 'L', 'room': 'R'} for i in range(198)]
+        with self.assertRaises(ValueError): build({**request, 'devices': too_many})
+
     def test_building_common_floor_and_ambiguous_locations(self):
         data = {'devices': [{'id': 'd1', 'ets_id': 'ets1'}, {'id': 'd2', 'ets_id': 'ets2'}],
                 'building': [{'path': 'FR / MAGAZZINO PRIMO / PULSANTIERA', 'devices': ['ets1']},

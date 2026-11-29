@@ -363,3 +363,12 @@ In Studio Code Server, copia i file della cartella `nm_bridge` dentro `/addons/n
 
 Questa è una build di test, non ancora una soluzione pronta per clienti o per accesso pubblico. Effettua un backup dell'add-on prima di aggiornare la prossima volta.
 
+
+
+### Riepiloghi e banco prova (5.50)
+
+La panoramica stanza mostra le luci accese e le tapparelle non chiuse tra i dispositivi selezionati. Toccare un nome apre i dettagli HA senza inviare comandi. Stati sconosciuti o non disponibili restano separati dai conteggi.
+
+Per una tapparella generale, modificare la card nella dashboard HA e scegliere le singole entita tapparella in **Membri per il riepilogo**. Ogni singola entita conserva il proprio GA di feedback. La card generale usa il suo solo GA di comando; il riepilogo dei membri non genera telegrammi aggiuntivi. Lo stesso vale per **Off totale**, selezionando le singole luci. La panoramica stanza usa automaticamente i dispositivi gia selezionati per la stanza.
+
+Nel **Laboratorio**, selezionare **Aggiungi banco prova** per aggiungere termostato, luce RGB e VMC virtuali anche se assenti nel progetto ETS. Salvare il progetto e la revisione per conservare la scelta. Eseguire Verifica laboratorio, installare/aggiornare il pacchetto con il backup previsto, controllare la configurazione HA e riavviare HA. Poi verificare le entita e creare/aggiornare NM Control LAB. Le entita hanno prefisso nm_lab e non comunicano con KNX; la temperatura del termostato e un ingresso manuale. Per provare i programmi NM associare prima le simulazioni al progetto; la VMC puo essere aggiunta attraverso l'importazione delle entita Home Assistant.

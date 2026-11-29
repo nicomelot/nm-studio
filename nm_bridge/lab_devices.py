@@ -9,7 +9,7 @@ try:
 except ImportError:
     from ets_rooms import room_matches
 
-KINDS = {"light", "dimmer", "cover", "scene", "sensor", "binary_sensor", "climate"}
+KINDS = {"rgb", "fan", "light", "dimmer", "cover", "scene", "sensor", "binary_sensor", "climate"}
 GA = re.compile(r"^(?:[0-9]|[12][0-9]|3[01])/[0-7]/(?:[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$")
 
 
@@ -100,6 +100,9 @@ def validate(payload):
     if not isinstance(project, str) or not re.fullmatch(r"[0-9a-f]{64}", project):
         raise ValueError("Progetto ETS non valido")
     devices = payload.get("devices")
+    if type(payload.get('demo_devices',False)) is not bool:raise ValueError('Selezione demo non valida')
+    if payload.get('demo_devices') and isinstance(devices,list):
+        devices = devices + [{'kind':k,'command':'demo_'+k,'name':n,'room':'LAB / Banco prova'} for k,n in [('climate','Termostato demo'),('rgb','Luce RGB demo'),('fan','VMC demo')]]
     if not isinstance(devices, list) or not 1 <= len(devices) <= 200:
         raise ValueError("Seleziona da 1 a 200 dispositivi virtuali")
     result, seen = [], set()
@@ -107,7 +110,7 @@ def validate(payload):
         if not isinstance(item, dict) or item.get("kind") not in KINDS:
             raise ValueError("Tipo virtuale non supportato")
         address = item.get("command")
-        if not isinstance(address, str) or not GA.fullmatch(address) or address in seen:
+        if not isinstance(address, str) or not (GA.fullmatch(address) or (payload.get('demo_devices') and address=='demo_'+item['kind'] and item['kind'] in ('climate','rgb','fan'))) or address in seen:
             raise ValueError("Indirizzo ETS non valido o duplicato")
         seen.add(address)
         name, room = item.get("name", address), item.get("room", "Da assegnare")
@@ -118,7 +121,7 @@ def validate(payload):
             if any(mark in value for mark in ("{{", "{%", "{#")):
                 raise ValueError("Espressioni template non ammesse nei nomi")
         result.append({"kind": item["kind"], "command": address, "name": name.strip(), "room": room.strip()})
-    return project, sorted(result, key=lambda d: tuple(map(int, d["command"].split("/"))))
+    return project, sorted(result, key=lambda d: (1,d["command"]) if d["command"].startswith("demo_") else (0,tuple(map(int,d["command"].split("/")))))
 
 
 def build(payload):
@@ -148,19 +151,31 @@ def build(payload):
         def boolean(suffix):
             return helper("input_boolean", prefix + suffix, {"name": name + suffix.replace("_", " "), "initial": False})
 
-        domain = {"dimmer": "light", "scene": "input_button"}.get(kind, kind)
+        domain = {"dimmer": "light", "rgb":"light", "scene": "input_button"}.get(kind, kind)
         entity_id = domain + "." + prefix
         entity = {"name": name, "unique_id": prefix, "default_entity_id": entity_id}
-        if kind in ("light", "dimmer"):
+        if kind in ("light", "dimmer", "rgb"):
             power = boolean("_power")
             entity.update(state="{{ is_state('" + power + "', 'on') }}",
                           turn_on=[action("input_boolean.turn_on", power)],
                           turn_off=[action("input_boolean.turn_off", power)])
-            if kind == "dimmer":
+            if kind in ("dimmer","rgb"):
                 level = number("_brightness", 255, 255)
                 entity["level"] = "{{ states('" + level + "') | int(255) }}"
                 entity["set_level"] = [action("input_number.set_value", level, "{{ brightness }}"),
                                        action("input_boolean.turn_on", power)]
+            if kind == 'rgb':
+                channels=[number('_'+c,255,255) for c in ('r','g','b')]
+                entity['rgb']="{{ ["+", ".join("states('"+c+"') | int(255)" for c in channels)+"] }}"
+                entity['set_rgb']=[action('input_number.set_value',c,'{{ '+v+' }}') for c,v in zip(channels,('r','g','b'))]+[action('input_boolean.turn_on',power)]
+        elif kind == 'fan':
+            power=boolean('_power');speed=number('_speed',100,50)
+            preset=helper('input_select',prefix+'_preset',{'name':name+' modalita','options':['Normale','Ridotta','Boost'],'initial':'Normale'})
+            entity.update(state="{{ is_state('"+power+"', 'on') }}",percentage="{{ states('"+speed+"') | int(0) if is_state('"+power+"', 'on') else 0 }}",
+                turn_on=[action('input_number.set_value',speed,"{{ states('"+speed+"') | int(0) or 50 }}"),action('input_boolean.turn_on',power)],turn_off=[action('input_boolean.turn_off',power)],
+                set_percentage=[action('input_number.set_value',speed,'{{ percentage }}'),{'action':"{{ 'input_boolean.turn_on' if percentage | int > 0 else 'input_boolean.turn_off' }}",'target':{'entity_id':power}}],
+                preset_modes=['Normale','Ridotta','Boost'],preset_mode="{{ states('"+preset+"') }}",
+                set_preset_mode=[{'action':'input_select.select_option','target':{'entity_id':preset},'data':{'option':'{{ preset_mode }}'}},action('input_number.set_value',speed,"{{ {'Normale':50,'Ridotta':25,'Boost':100}[preset_mode] }}"),action('input_boolean.turn_on',power)])
         elif kind == "cover":
             position = number("_position")
             entity.update(position="{{ states('" + position + "') | int(0) }}",

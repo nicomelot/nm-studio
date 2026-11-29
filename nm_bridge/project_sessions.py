@@ -111,7 +111,7 @@ class Sessions:
             self.pending.move_to_end(token)
             while len(self.pending) > 4:
                 self.pending.popitem(last=False)
-            data.update(lab_candidates=proposed, session_token=token,
+            data.update(lab_candidates=proposed, lab_demo_devices=old.get('demo_devices', False) if old else False, session_token=token,
                         session_revision=old['revision'] if old else '',
                         session_label=old['label'] if old else '', session_changes=changes)
             return data
@@ -151,9 +151,12 @@ class Sessions:
                 _, validated = validate_devices({'mode': 'virtual_devices', 'project': key, 'devices': [row]})
                 clean[row['command']] = {**validated[0], 'selected': row['selected']}
                 selected += row['selected']
-            if selected > 200:
+            demo_devices = payload.get('demo_devices', old.get('demo_devices', False) if old else False)
+            if type(demo_devices) is not bool:
+                raise ValueError('Selezione demo non valida')
+            if selected + (3 if demo_devices else 0) > 200:
                 raise ValueError('Seleziona al massimo 200 funzioni LAB')
-            record = {'version': 1, 'label': label.strip(), 'imported': imported, 'reviews': clean}
+            record = {'version': 1, 'label': label.strip(), 'imported': imported, 'reviews': clean, 'demo_devices': demo_devices}
             record['revision'] = digest(record)
             encoded = json.dumps(record, ensure_ascii=False, indent=2)
             if len(encoded.encode()) > MAX_SIZE:

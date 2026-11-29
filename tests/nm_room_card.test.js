@@ -30,3 +30,11 @@ test('command-only controls do not count as lights or missing feedback, but unav
  let s=ctx.nmRoomSummary(config,states);assert.equal(s.lights.length,1);assert.equal(s.lightsOn,1);assert.equal(s.missing.length,0);
  states['cover.general'].state='unavailable';s=ctx.nmRoomSummary(config,states);assert.equal(s.missing.length,1);
 });
+
+test('cover overview lists open and moving covers, deduplicates groups and preserves unknowns',()=>{
+ const config={entities:['cover.a','cover.b','cover.c','cover.d','cover.e','cover.group','cover.a'].map(x=>item(x))};
+ config.entities.push({entity:'cover.general',command_only:true});
+ const states={'cover.a':state('open'),'cover.b':state('closed'),'cover.c':state('closing'),'cover.d':state('unknown'),'cover.e':state('unavailable'),'cover.group':state('open',{entity_id:['cover.a','cover.b']}),'cover.general':state('unknown')};
+ const r=ctx.nmRoomSummary(config,states);assert.equal(r.covers.length,3);assert.equal(r.coversOpen.length,2);assert.equal(r.missing.length,2);
+ states['cover.a'].state='closed';states['cover.c'].state='closed';assert.equal(ctx.nmRoomSummary(config,states).coversOpen.length,0);
+});
