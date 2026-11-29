@@ -71,7 +71,7 @@ def build(layout, states, plans, payload, root):
     home={'title':'Casa','path':prefix+'-casa','icon':'mdi:home','type':'sections','max_columns':3,'sections':sections}
     # Only actual generated views get navigation buttons. No static placeholders.
     if views:
-        home['sections'].append({'type':'grid','cards':[{'type':'heading','heading':'Esplora','icon':'mdi:floor-plan'}]+[{'type':'button','name':v['title'],'icon':v['icon'],'tap_action':{'action':'navigate','navigation_path':'/'+payload['url_path']+'/'+v['path']}} for v in views]})
+        home['sections'].append({'type':'grid','cards':[{'type':'heading','heading':'Esplora','icon':'mdi:floor-plan'}]+[{'type':'button','name':v['title'],'icon':v['icon'],'icon_height':'24px','grid_options':{'columns':6,'rows':2},'tap_action':{'action':'navigate','navigation_path':'/'+payload['url_path']+'/'+v['path']}} for v in views]})
     if payload.get('standard_cards',True):
         sensors=[e for e in selected if e.startswith('sensor.') and next((s.get('attributes',{}).get('device_class') for s in states if s['entity_id']==e),None)=='temperature']
         if sensors:home['sections'].append({'type':'grid','cards':[{'type':'history-graph','title':'Temperature','hours_to_show':12,'entities':sensors[:8]}]})

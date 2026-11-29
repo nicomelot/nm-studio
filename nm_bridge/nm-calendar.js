@@ -29,6 +29,11 @@
    const button=document.createElement('button');button.id='calendar-open';button.textContent='Ferie e festivi';button.onclick=()=>this.calendarEditor();
    dialog.querySelector('.bar').append(button);
    const editor=document.createElement('section');editor.id='calendar-editor';dialog.insertBefore(editor,dialog.querySelector('#confirmation'));
+   const options=document.createElement('details');options.id='popup-options';
+   const summary=document.createElement('summary');summary.textContent='Programmazione e opzioni';options.append(summary);
+   dialog.insertBefore(options,host);
+   options.append(host,dialog.querySelector('.bar'),dialog.querySelector('#schedule'),editor);
+   options.open=dialog.classList.contains('week-open');
    this.calendarSummary();
   },
   calendarSummary(){
