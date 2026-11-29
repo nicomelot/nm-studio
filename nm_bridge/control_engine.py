@@ -664,6 +664,50 @@ class ControlEngine:
             layout['rooms'] = list(dict.fromkeys(layout.get('rooms', []) + [room]))
             return save_layout({**layout, 'confirm': True})
 
+    def climate_hold(self, layout, record, config, now):
+        """Durably claim manual override and restore the applicable slot once.
+
+        No browser timers, mode changes or retries of ambiguous service calls.
+        A paused/conflicting/invalid program never enters this method.
+        """
+        hold = record.get('hold')
+        if not hold:
+            return False
+        prefix = f"climate-hold:{layout['project']}:{record['id']}:{hold['version']}:{hold['id']}"
+        start_key, end_key = prefix + ':start', prefix + ':end'
+        with self.db() as db:
+            started = db.execute('SELECT status FROM runs WHERE key=?', (start_key,)).fetchone()
+            ended = db.execute('SELECT status,time FROM runs WHERE key=?', (end_key,)).fetchone()
+        if ended:
+            record['resume_after'] = datetime.fromisoformat(ended[1])
+            if ended[0] != 'accepted':record['warning'] = 'Ripresa non confermata: controlla il registro'
+            return False
+        if hold['until'] - now.timestamp() > 86460:
+            record['warning'] = 'Forzatura oltre il limite di 24 ore'
+            return True
+        if hold.get('resume') or now.timestamp() >= hold['until']:
+            # Never apply a stale request first encountered after its expiry.
+            if not started:
+                return False
+            candidates = [item for item in occurrences(record['triggers'], config, now-timedelta(days=7), horizon=9) if item[0] <= now]
+            if not candidates:
+                record['warning'] = 'Ripresa in attesa: nessuna fascia negli ultimi 8 giorni'
+                return True
+            _, trigger, _ = candidates[-1]
+            result = self.execute(layout, {'name':'Ripresa programma clima'}, slot_actions(record, trigger), end_key)
+            with self.db() as db:
+                db.execute('UPDATE runs SET time=? WHERE key=?',(now.isoformat(),end_key))
+            record['warning'] = 'Ripresa inviata' if result.get('status') == 'accepted' else 'Ripresa non confermata: controlla il registro'
+            return True
+        if not started:
+            result = self.execute(layout, {'name':'Forzatura temporanea clima'}, [{'device':record['actions'][0]['device'], 'action':'temperature', 'value':hold['temperature']}], start_key)
+            status = result.get('status')
+        else:
+            status = started[0]
+        expiry = datetime.fromtimestamp(hold['until'], UTC).astimezone(ZoneInfo(config['time_zone'])).strftime('%d/%m %H:%M')
+        record['warning'] = f"Forzatura fino al {expiry}" if status == 'accepted' else 'Forzatura non confermata: controlla il registro o riprendi il programma'
+        return True
+
     def tick(self, now=None):
         now = now or datetime.now(UTC)
         with LAYOUT_LOCK, self.lock:
@@ -680,6 +724,7 @@ class ControlEngine:
                     conflicts=[r for r in active if any(a['device']==record['actions'][0]['device'] for a in r['actions'])]
                     if conflicts:
                         record['enabled']=False;record['warning']='Sospesa: altro programma NM attivo sul dispositivo'
+                    if record['enabled'] and self.climate_hold(layout,record,config,now):record['enabled']=False
                     message=record.get('warning') or ('Ultimo controllo: attiva' if record['enabled'] else 'Ultimo controllo: in pausa')
                     if record.get('status_entity'):
                         old=next((s for s in states if s['entity_id']==record['status_entity']),None)
@@ -690,6 +735,7 @@ class ControlEngine:
                 config = ws.call('get_config')
             for r in active:
                 for instant, trigger, occurrence in occurrences(r['triggers'], config, now, horizon=2):
+                    if r.get('resume_after') and instant <= r['resume_after']:continue
                     if 0 <= (now - instant).total_seconds() <= 60 and instant >= max(datetime.fromisoformat(r['activated_at']),datetime.fromisoformat(trigger.get('not_before',r['activated_at']))):
                         if r.get('source') == 'ha_card':
                             # The slot's position is not its identity: moving a

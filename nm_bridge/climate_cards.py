@@ -38,7 +38,7 @@ def write(data, root):
 
 
 def install_resource(ws, root='/homeassistant'):
-    name='nm-climate-card-5.43.1.js';url='/local/nm-control/'+name
+    name='nm-climate-card-5.47.0.js';url='/local/nm-control/'+name
     directory=Path(root)/'www'/'nm-control';directory.mkdir(parents=True,exist_ok=True)
     (directory/name).write_bytes(Path(__file__).with_name('nm-climate-card.js').read_bytes() + b'\n' + Path(__file__).with_name('nm-calendar.js').read_bytes() + b'\n' + Path(__file__).with_name('nm-vacation.js').read_bytes())
     resources=ws.call('lovelace/resources')
@@ -164,6 +164,10 @@ def records(root, layout, states, binding):
                     changed=datetime.fromisoformat(state['last_changed'])
                     if changed.tzinfo is None:raise ValueError('Ora modifica profilo non valida')
                     record['activated_at']=max(datetime.fromisoformat(record['activated_at']),changed).isoformat()
+            if climate and 'hold' in commit:
+                hold=commit['hold']
+                if not isinstance(hold,dict) or not re.fullmatch('[a-f0-9]{32}',str(hold.get('id',''))) or type(hold.get('temperature')) not in (int,float) or not -50<=hold['temperature']<=100 or type(hold.get('until')) not in (int,float) or not 0<hold['until']<4102444800 or type(hold.get('resume',False)) is not bool:raise ValueError('Forzatura temporanea non valida')
+                record['hold']={**hold,'version':version}
             record['enabled']=commit['enabled']
         except (ValueError,KeyError,TypeError,AttributeError) as exc:
             record['warning']='Settimana non valida o non ancora salvata' if isinstance(exc,json.JSONDecodeError) else str(exc) or 'Settimana non valida';record['enabled']=False
