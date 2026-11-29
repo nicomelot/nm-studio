@@ -18,6 +18,15 @@ class ClimateCardsTests(unittest.TestCase):
         self.version='a'*32
         for eid in self.ids:self.ha.states.append({'entity_id':eid,'state':json.dumps({'v':self.version,'s':[['08:00',22]]}),'attributes':{}})
         self.ha.states.append({'entity_id':'input_text.commit','state':json.dumps({'v':self.version,'enabled':True}),'last_changed':(self.now-timedelta(minutes=2)).isoformat(),'attributes':{}})
+    def test_command_only_is_conservative_and_restricts_actions(self):
+        self.assertTrue(c.command_only({'type':'light','command_mode':'off_only'}))
+        group={'type':'cover','name':'Tapparelle generale','fields':{'command':'1/2/0'}}
+        card=c.configure_command({},group)
+        self.assertEqual(card,{'command_only':True,'actions':['open','stop','close']})
+        self.assertFalse(c.command_only({**group,'fields':{'position_feedback':'1/2/1'}}))
+        self.assertFalse(c.command_only({**group,'name':'Tapparella cucina'}))
+        self.assertFalse(c.command_only({'type':'light','name':'Luci generali'}))
+
     def hold(self, until=None, resume=False, temperature=23):
         self.ha.states[-1]['state']=json.dumps({'v':self.version,'enabled':True,'hold':{'id':'c'*32,'temperature':temperature,'until':until or (self.now+timedelta(hours=2)).timestamp(),'resume':resume}})
 

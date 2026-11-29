@@ -5,7 +5,7 @@ durably claimed before any service call: ambiguous sends are not retried.
 """
 import copy
 try:
-    from .climate_cards import records as climate_card_records, upgrade as upgrade_cards
+    from .climate_cards import command_only, records as climate_card_records, upgrade as upgrade_cards
     from .schedule_calendar import selected_profile, publish_preview
     from .control_network import readings as network_readings
     from .control_buttons import ControlButtons
@@ -15,7 +15,7 @@ try:
     from .control_decisions import ControlDecisions, simulated, review_summary
     from .intelligence import summarize
 except ImportError:
-    from climate_cards import records as climate_card_records, upgrade as upgrade_cards
+    from climate_cards import command_only, records as climate_card_records, upgrade as upgrade_cards
     from schedule_calendar import selected_profile, publish_preview
     from control_network import readings as network_readings
     from control_buttons import ControlButtons
@@ -127,6 +127,8 @@ def clean_actions(raw, layout):
             continue
         if action not in ACTIONS.get(w['type'], []):
             raise ValueError('Azione incompatibile con il dispositivo')
+        if command_only(w) and action not in (('open','stop','close') if w['type']=='cover' else ('off',)):
+            raise ValueError('Comando generale: azione non consentita')
         if w.get('command_mode') == 'off_only' and action != 'off':
             raise ValueError('Il dispositivo consente solo lo spegnimento')
         if action in ('brightness', 'position'):
@@ -246,7 +248,7 @@ def service_plan(layout, actions, ws, states=None):
         if domain not in expected:
             raise ValueError('Entità HA incompatibile con il dispositivo')
         state = by_entity.get(ident)
-        if not state or (state.get('state') in ('unknown', 'unavailable') and action != 'stop'):
+        if not state or (state.get('state') in ('unknown', 'unavailable') and action != 'stop' and not (state.get('state')=='unknown' and command_only(w))):
             raise ValueError(w['name'] + ': stato non disponibile')
         # Preserve existing KNX alignment gate for real KNX light/cover functions.
         if kind in ('light', 'dimmer', 'cover') and '.nm_lab_' not in ident and domain != 'switch':

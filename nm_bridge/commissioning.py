@@ -1,10 +1,12 @@
 """Installer initiated, single-entity tests through HA services; never raw telegrams."""
 try:
+    from .climate_cards import command_only
     from .dashboard_publisher import HAWebSocket
     from .installation_review import compare
     from .missing_ha_generator import fingerprint
     from .widget_layout import read_layout, LAYOUT_LOCK
 except ImportError:
+    from climate_cards import command_only
     from dashboard_publisher import HAWebSocket
     from installation_review import compare
     from missing_ha_generator import fingerprint
@@ -48,7 +50,7 @@ def command(payload, connection_factory=HAWebSocket):
             if not isinstance(states, list):
                 raise ValueError('Stati HA non disponibili')
             state = next((s for s in states if s.get('entity_id') == ident), None)
-            if not state or (state.get('state') in ('unknown', 'unavailable') and action != 'stop' and not off_only):
+            if not state or (state.get('state') in ('unknown', 'unavailable') and action != 'stop' and not (state.get('state')=='unknown' and command_only(widget))):
                 raise ValueError('Stato non disponibile: controlla connessione e diagnostica')
             attrs = state.get('attributes') or {}
             if kind == 'cover':

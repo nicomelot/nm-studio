@@ -23,3 +23,10 @@ test('deduplicates selected identities and aggregate lights, ignores unrelated b
  const states={'light.a':state('on'),'light.group':state('on',{entity_id:['light.a']}),'switch.socket':state('on'),'binary_sensor.motion':state('on',{device_class:'motion'}),'binary_sensor.filter':state('on',{device_class:'problem'})};
  const result=ctx.nmRoomSummary(config,states);assert.equal(result.lightsOn,1);assert.equal(result.open.length,0);assert.equal(result.alerts.length,1);assert.equal(result.alerts[0].entities[0].entity,'binary_sensor.filter');
 });
+
+test('command-only controls do not count as lights or missing feedback, but unavailable remains a fault',()=>{
+ const config={entities:[{entity:'light.off',command_only:true},{entity:'cover.general',command_only:true},{entity:'light.real'}]};
+ const states={'light.off':{state:'off'},'cover.general':{state:'unknown'},'light.real':{state:'on'}};
+ let s=ctx.nmRoomSummary(config,states);assert.equal(s.lights.length,1);assert.equal(s.lightsOn,1);assert.equal(s.missing.length,0);
+ states['cover.general'].state='unavailable';s=ctx.nmRoomSummary(config,states);assert.equal(s.missing.length,1);
+});

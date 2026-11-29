@@ -29,3 +29,12 @@ La pagina iniziale si sceglie da HA → Impostazioni → Plance → menu della p
 I popup NM delle luci HA mostrano il selettore RGB per modalita hs, xy, rgb, rgbw e rgbww. Il bianco regolabile appare per color_temp con limiti min/max in kelvin dichiarati dall'entita. I widget limitati a on/off o solo off non aggiungono comandi colore. Per una luce importata manualmente da HA, usare il widget completo.
 
 Applica colore/Applica bianco inviano light.turn_on (rgb_color oppure color_temp_kelvin), quindi accendono anche una luce spenta. Aprire il popup o scegliere un valore non invia comandi. Lo stato attuale ricevuto da HA e mostrato separatamente e gli aggiornamenti non sovrascrivono la selezione in corso. Le programmazioni settimanali restano on/off e luminosita; non sono stati aggiunti GA colore, effetti o canali bianchi separati RGBW/RGBWW.
+
+
+### Comandi generali (5.48.0)
+
+Off totale e rappresentato come solo spegnimento. I widget tapparella collettivi (indicazione collective o nomi generale/tutte/tutti/totale/SX-DX) senza GA position_feedback generano una card command_only con Apri/Stop/Chiudi. Un'entita HA presente in stato unknown puo ricevere questi comandi; unavailable o entita assente restano bloccati. Il nome da solo non abilita comandi su dispositivi con feedback configurato.
+
+Nell'editor della card HA si puo abilitare Comando di gruppo senza feedback proprio e scegliere i membri del riepilogo. La selezione deve essere esplicita: non si deducono i membri dai nomi. I membri forniscono solo stati, mentre il comando continua a essere inviato esclusivamente all'entita generale. Stati mancanti vengono indicati e non interpretati come spento/chiuso. Il riepilogo stanza esclude i comandi dai conteggi delle luci.
+
+Le dashboard esistenti non vengono riscritte: applicare l'anteprima del generatore alle viste non personalizzate oppure impostare la card generale nel suo editor. I pulsanti Off totale gia generati mantengono il solo comando Spegni. I riepiloghi di stanza gia esistenti acquisiscono i metadati command_only rigenerando la vista.

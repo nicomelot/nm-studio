@@ -6,12 +6,12 @@ import time
 from pathlib import Path
 try:
     from .control_engine import digest, catalog
-    from .climate_cards import config, prepare, read as read_cards, key
+    from .climate_cards import config, prepare, configure_command, read as read_cards, key
     from .diagram_publisher import generate as diagram, install_resource
     from .dashboard_publisher import _save_baseline, _read_baseline
 except ImportError:
     from control_engine import digest, catalog
-    from climate_cards import config, prepare, read as read_cards, key
+    from climate_cards import config, prepare, configure_command, read as read_cards, key
     from diagram_publisher import generate as diagram, install_resource
     from dashboard_publisher import _save_baseline, _read_baseline
 
@@ -39,6 +39,7 @@ def build(layout, states, plans, payload, root):
             c=config(project,entity,w['name']);c['grid_options']={'columns':12,'rows':'auto'}
             if w.get('command_mode')=='off_only':c['actions']=['off']
             elif w['type']=='light':c['actions']=['on','off']
+            configure_command(c,w)
             # Existing helpers/options are reused; no new week and no activation.
             row=metadata.get(key(project,entity),{})
             if row.get('days'):c['schedule']={k:row[k] for k in ('days','commit','status') if k in row}
@@ -48,7 +49,7 @@ def build(layout, states, plans, payload, root):
         grouped.setdefault(w.get('room') or 'Da assegnare',[]).append(c)
     views=[];sections=[]
     for room,cards in grouped.items():
-        summary={'type':'custom:nm-room-card','name':room.split(' / ')[-1],'room':room,'entities':[{'entity':e,'name':widgets[e]['name'],'kind':widgets[e]['type']} for e in selected if (widgets[e].get('room') or 'Da assegnare')==room],'grid_options':{'columns':12,'rows':'auto'}}
+        summary={'type':'custom:nm-room-card','name':room.split(' / ')[-1],'room':room,'entities':[{'entity':e,'name':widgets[e]['name'],'kind':widgets[e]['type'],'command_only':bool(next((c.get('command_only') for c in cards if c.get('entity')==e),False))} for e in selected if (widgets[e].get('room') or 'Da assegnare')==room],'grid_options':{'columns':12,'rows':'auto'}}
         sections.append({'type':'grid','cards':[summary,*cards]})
     devices=catalog(layout,states)
     warnings=[]

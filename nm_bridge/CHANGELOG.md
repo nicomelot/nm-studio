@@ -1,3 +1,10 @@
+## 5.48.0
+
+- Comandi generali senza feedback proprio: dicitura dedicata per tapparelle collettive e Off totale; unknown non blocca i comandi dichiarati, mentre unavailable resta segnalato.
+- Off totale espone solo Spegni; le tapparelle generali espongono Apri/Stop/Chiudi senza percentuale fittizia.
+- Membri facoltativi nell'editor card HA per un riepilogo basato sui singoli feedback; nessun comando aggiuntivo ai membri.
+- I riepiloghi stanza escludono i comandi generali dal conteggio delle luci e dagli avvisi di feedback mancante.
+
 ## 5.47.0
 
 - Termostati: forzatura della temperatura per 1, 2, 4, 8 o 24 ore e pulsante Riprendi programma.
