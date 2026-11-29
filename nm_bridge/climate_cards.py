@@ -46,8 +46,8 @@ def install_resource(ws, root='/homeassistant'):
     if old:
         if old['url']!=url:ws.call('lovelace/resources/update',resource_id=old['id'],res_type='module',url=url)
     else:ws.call('lovelace/resources/create',res_type='module',url=url)
-    device_name='nm-device-card-5.43.1.js';device_url='/local/nm-control/'+device_name
-    (directory/device_name).write_bytes(Path(__file__).with_name('nm-device-card.js').read_bytes())
+    device_name='nm-device-card-5.45.0.js';device_url='/local/nm-control/'+device_name
+    (directory/device_name).write_bytes(Path(__file__).with_name('nm-device-card.js').read_bytes() + b'\n' + Path(__file__).with_name('nm-room-card.js').read_bytes())
     old=next((r for r in resources if r.get('url','').startswith('/local/nm-control/nm-device-card-')),None)
     if old:
         if old['url']!=device_url:ws.call('lovelace/resources/update',resource_id=old['id'],res_type='module',url=device_url)
@@ -56,15 +56,18 @@ def install_resource(ws, root='/homeassistant'):
 
 
 def prepare(config_, ws, root='/data', config_root='/homeassistant'):
-    cards=[]
+    cards=[]; summaries=[]
     def walk(v):
         if isinstance(v,dict):
             if v.get('type') in (CARD,'custom:nm-device-card'):cards.append(v)
+            if v.get('type')=='custom:nm-room-card':summaries.append(v)
             for x in v.values():walk(x)
         elif isinstance(v,list):
             for x in v:walk(x)
     walk(config_)
-    if not cards:return
+    if not cards:
+        if summaries:install_resource(ws,config_root)
+        return
     with LOCK:
         data=read(root)
         for c in cards:

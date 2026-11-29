@@ -48,7 +48,8 @@ def build(layout, states, plans, payload, root):
         grouped.setdefault(w.get('room') or 'Da assegnare',[]).append(c)
     views=[];sections=[]
     for room,cards in grouped.items():
-        sections.append({'type':'grid','cards':[{'type':'heading','heading':room.split(' / ')[-1],'icon':'mdi:home-outline'},*cards]})
+        summary={'type':'custom:nm-room-card','name':room.split(' / ')[-1],'room':room,'entities':[{'entity':e,'name':widgets[e]['name'],'kind':widgets[e]['type']} for e in selected if (widgets[e].get('room') or 'Da assegnare')==room],'grid_options':{'columns':12,'rows':'auto'}}
+        sections.append({'type':'grid','cards':[summary,*cards]})
     devices=catalog(layout,states)
     warnings=[]
     for ident in chosen:

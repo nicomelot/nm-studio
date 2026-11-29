@@ -52,6 +52,24 @@ class OverviewTests(unittest.TestCase):
   for extra in [{'entities':[]},{'plans':['missing']},{'url_path':'../bad'},{'entities':['light.nm_lab_lamp']*2}]:
    with self.assertRaises(ValueError):self.preview(**extra)
   self.assertEqual(self.ha.dashboards,{})
+ def test_room_summaries_use_only_selected_entities_and_full_room_paths(self):
+  self.layout['widgets'][0]['room']='Casa / Terra / Studio'
+  self.layout['widgets'][1]['room']='Casa / Primo / Studio'
+  self.payload['entities']=[w['entity_id'] for w in self.layout['widgets'][:2]]
+  dashboard,_=o.build(self.layout,self.ha.states,[],self.payload,self.tmp.name)
+  sections=dashboard['views'][0]['sections']
+  summaries=[s['cards'][0] for s in sections]
+  self.assertEqual(len(summaries),2)
+  self.assertTrue(all(s['type']=='custom:nm-room-card' for s in summaries))
+  self.assertEqual([s['room'] for s in summaries],['Casa / Terra / Studio','Casa / Primo / Studio'])
+  self.assertEqual([s['entities'][0]['entity'] for s in summaries],self.payload['entities'])
+  self.assertEqual(len(sections[0]['cards']),2)
+ def test_summary_only_installs_resource_without_helpers_or_commands(self):
+  from nm_bridge import climate_cards
+  with patch.object(climate_cards,'install_resource') as install:
+   climate_cards.prepare({'cards':[{'type':'custom:nm-room-card','entities':[{'entity':'sensor.temperature'}]}]},self.ha,root=self.tmp.name)
+   install.assert_called_once()
+  self.assertEqual(self.ha.calls,[])
  def test_preparation_does_not_modify_retained_manual_views(self):
   self.payload['url_path']='plancia-manuale'
   manual={'path':'mia','cards':[{'type':'custom:nm-device-card','entity':'light.custom','schedule':{'days':['input_text.custom']}}]}
