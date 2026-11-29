@@ -59,3 +59,18 @@ test('command-only unknown is usable, unavailable stays blocked and only the gen
  assert.equal(card.reading(),'Comando di gruppo');await card.command('off');await assert.rejects(card.command('on'));assert.equal(calls[1][1],'turn_off');assert.equal(calls[1][2].entity_id,'light.off');
  card.config={entity:'light.off'};assert.equal(card.available('light.off'),false);
 });
+
+test('manual percentage uses actual feedback and validates commands before service calls',async()=>{
+ let Card;const calls=[];class Base{state(id){return this._hass.states[id]}available(id){return !!this.state(id)&&!['unknown','unavailable'].includes(this.state(id).state)}attrs(){return this.state(this.config.entity)?.attributes||{}}message(){}async service(...args){calls.push(args)}}
+ const context=vm.createContext({HTMLElement:class{},window:{},customElements:{whenDefined:()=>Promise.resolve(),get:n=>n==='nm-climate-card'?Base:null,define:(n,c)=>{if(n==='nm-device-card')Card=c}}});
+ vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../nm_bridge/nm-device-card.js'),'utf8'),context);await Promise.resolve();
+ const card=new Card();card.config={entity:'light.test'};card._hass={states:{'light.test':{state:'off',attributes:{brightness:200,supported_color_modes:['brightness']}}}};
+ assert.equal(card.percentage(),0);const state=card._hass.states['light.test'];state.state='on';assert.equal(card.percentage(),78);
+ delete state.attributes.brightness;assert.equal(card.percentage(),null);state.state='unavailable';assert.equal(card.percentage(),null);state.state='on';
+ for(const v of [-1,101,NaN,Infinity,25.5,'50',null,undefined])await assert.rejects(card.command('brightness',v));assert.equal(calls.length,0);
+ await card.command('brightness',0);await card.command('brightness',100);assert.equal(calls[0][2].brightness_pct,0);assert.equal(calls[1][2].brightness_pct,100);
+ card.config.actions=['off'];assert.equal(card.percentage(),null);await assert.rejects(card.command('brightness',50));assert.equal(calls.length,2);
+ card.config={entity:'cover.test'};card._hass.states['cover.test']={state:'open',attributes:{supported_features:15,current_position:35}};
+ assert.equal(card.percentage(),35);await card.command('position',72);assert.equal(calls[2][1],'set_cover_position');assert.equal(calls[2][2].position,72);
+ card.config.command_only=true;assert.equal(card.percentage(),null);await assert.rejects(card.command('position',50));assert.equal(calls.length,3);
+});
