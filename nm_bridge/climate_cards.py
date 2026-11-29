@@ -24,7 +24,7 @@ def key(project, entity):
 
 
 def config(project, entity, name):
-    return {'type':CARD if entity.startswith('climate.') else 'custom:nm-device-card','entity':entity,'project':project,'name':name,'grid_options':{'columns':12}}
+    return {'type':CARD if entity.startswith('climate.') else 'custom:nm-device-card','entity':entity,'project':project,'name':name,'compact':True,'grid_options':{'columns':6,'rows':'auto'}}
 
 
 def command_only(widget):
@@ -39,6 +39,8 @@ def configure_command(card, widget):
     if command_only(widget):
         card['command_only'] = True
         card['actions'] = ['off'] if widget.get('command_mode') == 'off_only' else ['open','stop','close']
+    if card.get('command_only') and widget.get('group_members'):
+        card['group_members'] = list(widget['group_members'])
     return card
 
 
@@ -53,7 +55,7 @@ def write(data, root):
 
 
 def install_resource(ws, root='/homeassistant'):
-    name='nm-climate-card-5.47.0.js';url='/local/nm-control/'+name
+    name='nm-climate-card-5.51.0.js';url='/local/nm-control/'+name
     directory=Path(root)/'www'/'nm-control';directory.mkdir(parents=True,exist_ok=True)
     (directory/name).write_bytes(Path(__file__).with_name('nm-climate-card.js').read_bytes() + b'\n' + Path(__file__).with_name('nm-calendar.js').read_bytes() + b'\n' + Path(__file__).with_name('nm-vacation.js').read_bytes())
     resources=ws.call('lovelace/resources')
@@ -61,7 +63,7 @@ def install_resource(ws, root='/homeassistant'):
     if old:
         if old['url']!=url:ws.call('lovelace/resources/update',resource_id=old['id'],res_type='module',url=url)
     else:ws.call('lovelace/resources/create',res_type='module',url=url)
-    device_name='nm-device-card-5.50.0.js';device_url='/local/nm-control/'+device_name
+    device_name='nm-device-card-5.51.0.js';device_url='/local/nm-control/'+device_name
     (directory/device_name).write_bytes(Path(__file__).with_name('nm-device-card.js').read_bytes() + b'\n' + Path(__file__).with_name('nm-room-card.js').read_bytes())
     old=next((r for r in resources if r.get('url','').startswith('/local/nm-control/nm-device-card-')),None)
     if old:

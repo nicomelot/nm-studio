@@ -105,6 +105,17 @@ def validate(payload):
         entity_id = item.get("entity_id", "")
         if not isinstance(entity_id, str) or (entity_id and not HA_ENTITY.fullmatch(entity_id)):
             raise ValueError("Invalid Home Assistant entity link")
+        collective = item.get('collective', False)
+        if type(collective) is not bool or (collective and item['type'] != 'cover'):
+            raise ValueError('Comando generale non valido')
+        if collective and fields.get('position_feedback'):
+            raise ValueError('Il generale senza feedback non usa un GA di stato posizione')
+        members = item.get('group_members', [])
+        member_pattern = r'cover\.[a-z0-9_]{1,240}' if item['type'] == 'cover' else r'(light|switch)\.[a-z0-9_]{1,240}'
+        if not isinstance(members, list) or len(members) > 100 or any(not isinstance(m, str) or not re.fullmatch(member_pattern, m) or m == entity_id for m in members) or len(set(members)) != len(members):
+            raise ValueError('Membri del riepilogo non validi o duplicati')
+        if members and not (collective or mode == 'off_only'):
+            raise ValueError('Seleziona un comando generale o solo spegnimento per associarne i membri')
         checked = {}
         for key in FIELDS[item["type"]]:
             value = fields.get(key, "")
@@ -112,7 +123,8 @@ def validate(payload):
                 raise ValueError("Invalid widget group address")
             checked[key] = value
         clean.append({"type": item["type"], "name": name.strip(), "room": room.strip(), "fields": checked,
-                      "entity_id": entity_id, **({'command_mode': 'off_only'} if mode == 'off_only' else {}),
+                      "entity_id": entity_id, **({"collective": True} if collective else {}),
+                      **({"group_members": members} if members else {}), **({'command_mode': 'off_only'} if mode == 'off_only' else {}),
                       **({'visible': False} if item.get('visible') is False else {})})
     aliases = payload.get('room_aliases', {})
     if not isinstance(aliases, dict) or len(aliases) > 1500:

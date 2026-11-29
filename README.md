@@ -372,3 +372,12 @@ La panoramica stanza mostra le luci accese e le tapparelle non chiuse tra i disp
 Per una tapparella generale, modificare la card nella dashboard HA e scegliere le singole entita tapparella in **Membri per il riepilogo**. Ogni singola entita conserva il proprio GA di feedback. La card generale usa il suo solo GA di comando; il riepilogo dei membri non genera telegrammi aggiuntivi. Lo stesso vale per **Off totale**, selezionando le singole luci. La panoramica stanza usa automaticamente i dispositivi gia selezionati per la stanza.
 
 Nel **Laboratorio**, selezionare **Aggiungi banco prova** per aggiungere termostato, luce RGB e VMC virtuali anche se assenti nel progetto ETS. Salvare il progetto e la revisione per conservare la scelta. Eseguire Verifica laboratorio, installare/aggiornare il pacchetto con il backup previsto, controllare la configurazione HA e riavviare HA. Poi verificare le entita e creare/aggiornare NM Control LAB. Le entita hanno prefisso nm_lab e non comunicano con KNX; la temperatura del termostato e un ingresso manuale. Per provare i programmi NM associare prima le simulazioni al progetto; la VMC puo essere aggiunta attraverso l'importazione delle entita Home Assistant.
+
+
+### Vista compatta (5.51)
+
+Le card NM mostrano nome e stato; il tocco apre il popup con i comandi, la programmazione e la stella dei preferiti. Le nuove panoramiche usano due card per riga. I riepiloghi stanza e Casa in breve aprono elenchi filtrati senza inviare comandi. Per mantenere la precedente presentazione di una card, impostare `compact: false` nella sua configurazione HA.
+
+Le dimensioni esplicite e le viste modificate manualmente in HA restano conservate. Per confrontare le due interfacce, creare una nuova panoramica (es. Casa compatta) con un percorso distinto dal precedente. Non occorre ricreare entita o programmi.
+
+In Configura funzioni, per una tapparella scegliere **Generale senza feedback proprio**, quindi aprire **Membri per il riepilogo** e selezionare le singole entita. Per Off totale scegliere **Pulsante solo spegnimento**. Salvare le funzioni e generare la panoramica per trasferire l'associazione alle card. I GA del comando e dei feedback dei singoli dispositivi rimangono separati.

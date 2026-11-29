@@ -28,21 +28,54 @@ function nmRoomSummary(config, states, temperatureUnit='°C') {
   if(x.entity.startsWith('binary_sensor.') && a.device_class==='problem' && states[x.entity].state==='on')alerts.push({text:'Segnalazione del dispositivo: '+x.name,entities:[x]});
  }
  if(missing.length)alerts.push({text:missing.length+' dispositivi senza stato disponibile',entities:missing});
- return {covers:individualCovers,coversOpen,temperatures:readings('temperature','current_temperature',temperatureUnit),humidity:readings('humidity','current_humidity','%'),lights:individual,lightsOn:individual.filter(x=>states[x.entity].state==='on').length,openings,open,alerts,missing};
+ return {activeClimates:active,covers:individualCovers,coversOpen,temperatures:readings('temperature','current_temperature',temperatureUnit),humidity:readings('humidity','current_humidity','%'),lights:individual,lightsOn:individual.filter(x=>states[x.entity].state==='on').length,openings,open,alerts,missing};
 }
 
 class NMRoomCard extends HTMLElement {
  constructor(){super();this.attachShadow({mode:'open'});this._expanded=false;}
  setConfig(c){
   if(!Array.isArray(c.entities)||c.entities.length>300||c.entities.some(x=>!x||! /^(light|switch|cover|climate|sensor|binary_sensor|fan|media_player|button|input_button)\.[a-z0-9_]+$/.test(x.entity)))throw Error('Scegli le entità del riepilogo stanza');
-  this.config={...c,entities:c.entities.map(x=>({...x,name:String(x.name||x.entity)}))};this.draw();
+  this._listSignature=null;this.config={...c,entities:c.entities.map(x=>({...x,name:String(x.name||x.entity)}))};this.draw();
  }
  set hass(h){this._hass=h;this.draw();}
  getCardSize(){return 3;}
  getGridOptions(){return {columns:12,rows:'auto',min_columns:6};}
  connectedCallback(){this.draw();}
+ drawCompact(){
+  const states=this._hass.states||{},s=nmRoomSummary(this.config,states,this._hass.config?.unit_system?.temperature||'°C');
+  this._summary=s;
+  if(!this.shadowRoot.querySelector('#room-dialog')){
+   this.shadowRoot.innerHTML=`<style>
+    :host{display:block}*{box-sizing:border-box}ha-card{padding:12px;border-radius:14px;color:var(--primary-text-color);background:var(--ha-card-background,var(--card-background-color))}.top{display:flex;align-items:center;justify-content:space-between;gap:8px}.title{font-size:15px;font-weight:600;min-width:0;overflow-wrap:anywhere}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}button{font:inherit;color:inherit;min-height:44px;border:1px solid var(--divider-color);border-radius:12px;padding:8px 10px;background:var(--secondary-background-color);cursor:pointer}button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}.all{background:transparent;border:0;font-size:13px}.chip{font-size:13px}.chip[data-active="true"]{color:var(--primary-color)}.warning{color:var(--warning-color,#d89b25)}button[hidden]{display:none}dialog{color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:18px;padding:16px;width:min(480px,calc(100vw - 16px));max-height:calc(100dvh - 24px);overflow:auto}dialog::backdrop{background:#0009}.head{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:-16px;background:var(--card-background-color);padding:8px 0}.head h2{font-size:18px;margin:0}#room-close{min-width:44px}.list{display:grid;gap:6px}.list button{text-align:left;width:100%;overflow-wrap:anywhere}.list small{display:block;color:var(--secondary-text-color);margin-top:4px}.note{font-size:12px;color:var(--secondary-text-color)}
+   </style><ha-card><div class="top"><span class="title"></span><button class="all" data-filter="all">Dispositivi ›</button></div><div class="chips">${[['lights','Luci'],['covers','Tapparelle'],['climate','Clima'],['openings','Aperture'],['readings','Misure'],['alerts','Avvisi']].map(([k,n])=>`<button class="chip" data-filter="${k}" aria-label="${n}"></button>`).join('')}</div></ha-card><dialog id="room-dialog"><div class="head"><h2 id="room-title"></h2><button id="room-close" aria-label="Chiudi popup">✕</button></div><div class="list"></div><p class="note">Gli stati mancanti non sono considerati spenti o chiusi.</p></dialog>`;
+   this.shadowRoot.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{this._filter=b.dataset.filter;this._opener=b;this.updateList();this.shadowRoot.querySelector('dialog').showModal();});
+   const dialog=this.shadowRoot.querySelector('dialog');
+   this.shadowRoot.querySelector('#room-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>this._opener?.focus());
+  }
+  this.shadowRoot.querySelector('.title').textContent=this.config.name||'Stanza';
+  const entries={lights:[s.lights.length,s.lightsOn+' luci accese',s.lightsOn],covers:[s.covers.length,s.coversOpen.length+' tapparelle non chiuse',s.coversOpen.length],climate:[this.config.entities.some(x=>x.entity.startsWith('climate.')),s.activeClimates.length+' clima attivi',s.activeClimates.length],openings:[s.openings.length,s.open.length+' aperture',s.open.length],readings:[s.temperatures.length+s.humidity.length,[...s.temperatures,...s.humidity].map(x=>`${x.value} ${x.unit}`).slice(0,2).join(' · '),0],alerts:[s.alerts.length,s.alerts.length+' avvisi',s.alerts.length]};
+  for(const [key,[show,text,active]] of Object.entries(entries)){const b=this.shadowRoot.querySelector(`[data-filter="${key}"]`);b.hidden=!show;b.textContent=text;b.dataset.active=String(active>0);b.classList.toggle('warning',key==='alerts');}
+  if(this.shadowRoot.querySelector('dialog').open)this.updateList();
+ }
+ updateList(){
+  const s=this._summary,states=this._hass.states||{},filter=this._filter||'all';
+  const sets={all:[...new Map(this.config.entities.map(x=>[x.entity,x])).values()],lights:s.lights.filter(x=>states[x.entity]?.state==='on'),covers:s.coversOpen,climate:s.activeClimates,openings:s.open,readings:[...s.temperatures,...s.humidity],alerts:[...new Map(s.alerts.flatMap(a=>a.entities).map(x=>[x.entity,x])).values()]};
+  const labels={all:'Dispositivi',lights:'Luci accese',covers:'Tapparelle non chiuse',climate:'Climatizzazione attiva',openings:'Aperture',readings:'Temperature e umidità',alerts:'Avvisi'};
+  const statuses={on:'Acceso',off:'Spento',open:'Aperta',closed:'Chiusa',opening:'In apertura',closing:'In chiusura',unknown:'Stato sconosciuto',unavailable:'Non disponibile',heat:'Riscaldamento',cool:'Raffrescamento',heating:'Riscaldamento in corso',cooling:'Raffrescamento in corso'};
+  const root=this.shadowRoot,host=root.querySelector('.list'),focused=root.activeElement?.dataset.entity;
+  const rows=sets[filter]||sets.all;
+  const signature=JSON.stringify([filter,rows.map(x=>[x,states[x.entity]?.state,states[x.entity]?.attributes?.hvac_action]),s.alerts]);
+  if(signature===this._listSignature)return;this._listSignature=signature;
+  root.querySelector('#room-title').textContent=labels[filter]+' · '+(this.config.name||'Stanza');host.replaceChildren();
+  if(!rows.length){const p=document.createElement('p');p.textContent='Nessun dispositivo in questo stato.';host.append(p);}
+  for(const x of rows){const b=document.createElement('button');b.dataset.entity=x.entity;b.textContent=x.name||x.entity;const detail=document.createElement('small'),state=states[x.entity];detail.textContent=x.value!==undefined?`${x.value} ${x.unit}`:x.command_only&&state?.state==='unknown'?'Comando di gruppo':statuses[filter==='climate'?state?.attributes?.hvac_action:state?.state]||state?.state||'Non disponibile';b.append(detail);b.onclick=()=>{root.querySelector('dialog').close();this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:x.entity},bubbles:true,composed:true}));};host.append(b);}
+  if(filter==='alerts')for(const alert of s.alerts){const p=document.createElement('p');p.className='note';p.textContent=alert.text;host.append(p);}
+  if(focused)[...host.querySelectorAll('button')].find(b=>b.dataset.entity===focused)?.focus();
+ }
+
  draw(){
   if(!this.config||!this._hass)return;
+  if(this.config.compact!==false){this.drawCompact();return;}
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const s=nmRoomSummary(this.config,this._hass.states||{},this._hass.config?.unit_system?.temperature||'°C');
   const stateLabels={on:'Acceso',off:'Spento',open:'Aperto',closed:'Chiuso',heating:'Riscaldamento',cooling:'Raffrescamento',heat:'Riscaldamento',cool:'Raffrescamento',idle:'In attesa',unavailable:'Non disponibile',unknown:'Sconosciuto'};

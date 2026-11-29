@@ -294,12 +294,29 @@ function wireOffButtons(){
    selector.innerHTML='<span>Comportamento del comando</span><select class="widget-command-mode"><option value="toggle">Luce ON/OFF</option><option value="off_only">Pulsante solo spegnimento</option></select>';
    row.querySelector('.widget-name').after(selector);
    const input=selector.querySelector('select');input.value=w.command_mode||'toggle';
-   input.onchange=()=>{w.command_mode=input.value;if(w.command_mode==='off_only')w.fields.feedback='';widgetDirty=true;renderKeepingScroll();};
+   input.onchange=()=>{w.command_mode=input.value;if(w.command_mode!=='off_only')w.group_members=[];if(w.command_mode==='off_only')w.fields.feedback='';widgetDirty=true;renderKeepingScroll();};
    if(w.command_mode==='off_only'){
     row.querySelector('.widget-ga[data-field="feedback"]').closest('label').hidden=true;
     row.querySelector('.widget-preview .smart-state').textContent='Spegni';
     row.querySelector('.widget-preview .smart-meta').textContent='Invia sempre OFF · nessuno stato aggregato';
    }
+  }
+  if(w.kind==='cover'){
+   const selector=document.createElement('label');selector.className='small';
+   selector.innerHTML='<span>Comportamento tapparella</span><select><option value="single">Singola tapparella</option><option value="group">Generale senza feedback proprio</option></select>';
+   row.querySelector('.widget-name').after(selector);const input=selector.querySelector('select');input.value=w.collective?'group':'single';
+   input.onchange=()=>{w.collective=input.value==='group';if(!w.collective)w.group_members=[];widgetDirty=true;renderKeepingScroll();};
+  }
+  if(w.collective||w.command_mode==='off_only'){
+   const details=document.createElement('details');details.className='group-members';
+   details.innerHTML='<summary>Membri per il riepilogo</summary><p class="small muted">Seleziona i singoli dispositivi. Il comando usa solo il GA generale; ogni membro mantiene il proprio feedback.</p><input type="search" placeholder="Cerca dispositivo o stanza" aria-label="Cerca membri"><div class="group-list" style="max-height:240px;overflow:auto"></div>';
+   const linked=new Map(widgetDrafts.filter(x=>x.entity_id).map(x=>[x.entity_id,x]));
+   const candidates=entities.filter(x=>x.entity_id!==w.entity_id&&(w.kind==='cover'?x.entity_id.startsWith('cover.'):/^(light|switch)\./.test(x.entity_id)));
+   for(const id of w.group_members||[])if(!candidates.some(x=>x.entity_id===id))candidates.push({entity_id:id,name:id+' (non disponibile)'});
+   const list=details.querySelector('.group-list');
+   for(const entity of candidates){const other=linked.get(entity.entity_id);if(other?.collective||other?.command_mode==='off_only')continue;const label=document.createElement('label');label.className='small';label.style.display='flex';label.style.gap='8px';const input=document.createElement('input');input.type='checkbox';input.style.width='auto';input.value=entity.entity_id;input.checked=(w.group_members||[]).includes(entity.entity_id);const text=document.createElement('span');text.textContent=(other?.name||entity.name||entity.entity_id)+(other?.room?' · '+other.room:'');label.append(input,text);list.append(label);input.onchange=()=>{const members=[...list.querySelectorAll('input:checked')].map(x=>x.value);if(members.length>100){input.checked=false;message('Massimo 100 membri',true);return;}w.group_members=members;widgetDirty=true;};}
+   details.querySelector('input[type=search]').oninput=e=>{for(const label of list.children)label.style.display=label.textContent.toLocaleLowerCase().includes(e.target.value.toLocaleLowerCase())?'flex':'none';};
+   row.append(details);
   }
   row.querySelectorAll('.widget-ga').forEach(select=>{
    const options=[...select.options].map(o=>({value:o.value,text:o.textContent}));

@@ -38,3 +38,9 @@ test('cover overview lists open and moving covers, deduplicates groups and prese
  const r=ctx.nmRoomSummary(config,states);assert.equal(r.covers.length,3);assert.equal(r.coversOpen.length,2);assert.equal(r.missing.length,2);
  states['cover.a'].state='closed';states['cover.c'].state='closed';assert.equal(ctx.nmRoomSummary(config,states).coversOpen.length,0);
 });
+
+test('whole-house climate overview counts actual activity and preserves missing devices',()=>{
+ const config={scope:'home',entities:[item('climate.a'),item('climate.b'),item('climate.c'),item('climate.a')]};
+ const states={'climate.a':state('heat',{hvac_action:'heating'}),'climate.b':state('heat',{hvac_action:'idle'}),'climate.c':state('unavailable')};
+ const r=ctx.nmRoomSummary(config,states);assert.equal(r.activeClimates.length,1);assert.equal(r.activeClimates[0].entity,'climate.a');assert.equal(r.missing.length,1);
+});
