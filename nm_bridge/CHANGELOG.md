@@ -1,3 +1,9 @@
+## 5.46.0
+
+- Popup luci: selettore colore RGB e bianco regolabile in kelvin per entita HA compatibili.
+- Controlli basati sulle capacita e sui limiti dichiarati; nessun comando automatico all'apertura e stato effettivo separato dalla selezione.
+- Programmazione settimanale invariata; rispettate le limitazioni dei widget e la disponibilita del dispositivo.
+
 ## 5.45.0
 
 - Panoramica HA con riepiloghi stanza live: temperature, umidità, luci accese e aperture dei dispositivi selezionati.
