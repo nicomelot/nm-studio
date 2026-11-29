@@ -36,7 +36,7 @@ def build(layout, states, plans, payload, root):
     for entity in selected:
         w=widgets[entity]; domain=entity.split('.')[0]
         if domain in {'light','switch','cover','climate'}:
-            c=config(project,entity,w['name']);c['grid_options']={'columns':12,'rows':'auto'}
+            c=config(project,entity,w['name']);c['grid_options']={'columns':6,'rows':'auto'}
             if w.get('command_mode')=='off_only':c['actions']=['off']
             elif w['type']=='light':c['actions']=['on','off']
             configure_command(c,w)
@@ -51,6 +51,9 @@ def build(layout, states, plans, payload, root):
     for room,cards in grouped.items():
         summary={'type':'custom:nm-room-card','name':room.split(' / ')[-1],'room':room,'entities':[{'entity':e,'name':widgets[e]['name'],'kind':widgets[e]['type'],'command_only':bool(next((c.get('command_only') for c in cards if c.get('entity')==e),False))} for e in selected if (widgets[e].get('room') or 'Da assegnare')==room],'grid_options':{'columns':12,'rows':'auto'}}
         sections.append({'type':'grid','cards':[summary,*cards]})
+    if selected:
+        home_entities=[item for section in sections for item in section['cards'][0]['entities']]
+        sections.insert(0,{'type':'grid','cards':[{'type':'custom:nm-room-card','name':'Casa in breve','scope':'home','entities':home_entities,'grid_options':{'columns':12,'rows':'auto'}}]})
     devices=catalog(layout,states)
     warnings=[]
     for ident in chosen:

@@ -1,3 +1,10 @@
+## 5.51.0
+
+- Interfaccia compatta: nuove panoramiche con due schede per riga; comandi, programmazione e preferiti nel popup. Nome, stato e percentuale restano visibili.
+- Riepiloghi stanza compatti con elenchi filtrati nel popup; nuova scheda Casa in breve per luci accese, tapparelle non chiuse, climatizzazione effettivamente attiva e avvisi.
+- Membri dei comandi generali configurabili e salvati direttamente nei widget NM. Ogni membro conserva il proprio feedback; nessun comando aggiuntivo ai membri.
+- Le viste modificate manualmente in HA restano protette dal generatore; per confrontare la nuova impaginazione creare una nuova panoramica con un percorso distinto.
+
 ## 5.50.0
 
 - Panoramica stanza: elenco automatico delle luci accese e delle tapparelle non chiuse; gruppi e comandi generali esclusi dai doppi conteggi, feedback mancanti segnalati separatamente.

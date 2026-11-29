@@ -24,7 +24,7 @@ class OverviewTests(unittest.TestCase):
  def test_preview_readonly_create_idempotent_and_standard_cards(self):
   self.preview();self.assertEqual(self.ha.dashboards,{})
   self.apply();self.assertTrue(self.preview()['unchanged']);self.assertFalse(self.ha.writes())
-  cards=self.ha.dashboards[self.payload['url_path']]['views'][0]['sections'][0]['cards'];self.assertEqual(cards[1]['grid_options']['rows'],'auto')
+  cards=self.ha.dashboards[self.payload['url_path']]['views'][0]['sections'][1]['cards'];self.assertEqual(cards[1]['grid_options'],{'columns':6,'rows':'auto'})
  def test_absent_entities_excluded_and_forged_rejected(self):
   self.ha.states.pop();listed=self.preview(operation='list');self.assertEqual(len(listed['devices']),2);self.assertEqual(listed['excluded'],1)
   with self.assertRaisesRegex(ValueError,'non esiste'):self.preview()
@@ -58,12 +58,14 @@ class OverviewTests(unittest.TestCase):
   self.payload['entities']=[w['entity_id'] for w in self.layout['widgets'][:2]]
   dashboard,_=o.build(self.layout,self.ha.states,[],self.payload,self.tmp.name)
   sections=dashboard['views'][0]['sections']
-  summaries=[s['cards'][0] for s in sections]
+  self.assertEqual(sections[0]['cards'][0]['scope'],'home')
+  self.assertEqual([e['entity'] for e in sections[0]['cards'][0]['entities']],self.payload['entities'])
+  summaries=[s['cards'][0] for s in sections[1:]]
   self.assertEqual(len(summaries),2)
   self.assertTrue(all(s['type']=='custom:nm-room-card' for s in summaries))
   self.assertEqual([s['room'] for s in summaries],['Casa / Terra / Studio','Casa / Primo / Studio'])
   self.assertEqual([s['entities'][0]['entity'] for s in summaries],self.payload['entities'])
-  self.assertEqual(len(sections[0]['cards']),2)
+  self.assertEqual(len(sections[1]['cards']),2)
  def test_summary_only_installs_resource_without_helpers_or_commands(self):
   from nm_bridge import climate_cards
   with patch.object(climate_cards,'install_resource') as install:
@@ -81,3 +83,14 @@ class OverviewTests(unittest.TestCase):
   saved=self.ha.dashboards['plancia-manuale']['views']
   self.assertEqual(saved[0],manual)
   self.assertTrue(saved[1]['prepared'])
+
+ def test_group_members_survive_generation_without_creating_member_commands(self):
+  widget=self.layout['widgets'][0]
+  widget.update(type='light',command_mode='off_only',group_members=['light.member'])
+  dashboard,_=o.build(self.layout,self.ha.states,[],self.payload,self.tmp.name)
+  cards=[c for section in dashboard['views'][0]['sections'] for c in section['cards']]
+  card=next(c for c in cards if c.get('entity')==widget['entity_id'])
+  self.assertEqual(card['group_members'],['light.member'])
+  self.assertEqual(card['actions'],['off'])
+  self.assertTrue(card['command_only'])
+  self.assertFalse(any(c.get('entity')=='light.member' for c in cards))
