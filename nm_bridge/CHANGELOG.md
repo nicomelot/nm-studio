@@ -1,3 +1,8 @@
+## 5.53.1
+
+- Centrata la barretta dei cursori verticali di luci e tapparelle, con margini laterali simmetrici e spaziatura alle estremità.
+- Aggiornata la risorsa delle schede per ricaricare la correzione sui dispositivi già configurati.
+
 ## 5.53.0
 
 - Planimetria: un tocco sui dispositivi apre direttamente il controllo Home Assistant, eliminando la finestra intermedia. Punti di documentazione e rete conservano le schede tecniche.
