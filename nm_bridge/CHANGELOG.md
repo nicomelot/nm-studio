@@ -1,3 +1,9 @@
+## 5.49.0
+
+- Importazione VMC/ventilatori gia presenti in Home Assistant come entita fan.
+- Accensione, spegnimento, velocita percentuale e modalita solo quando supportati; anteprima e verifica prima dell'invio.
+- Velocita e modalita disponibili anche negli scenari e programmi NM; stato e capacita ricontrollati a ogni esecuzione.
+
 ## 5.48.0
 
 - Comandi generali senza feedback proprio: dicitura dedicata per tapparelle collettive e Off totale; unknown non blocca i comandi dichiarati, mentre unavailable resta segnalato.

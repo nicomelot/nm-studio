@@ -4,12 +4,12 @@ import json
 import secrets
 import time
 
-DOMAINS = {'light', 'switch', 'input_boolean', 'button', 'input_button', 'media_player', 'sensor', 'binary_sensor', 'event'}
+DOMAINS = {'fan', 'light', 'switch', 'input_boolean', 'button', 'input_button', 'media_player', 'sensor', 'binary_sensor', 'event'}
 ATTRIBUTES = ('brightness', 'supported_color_modes', 'supported_features', 'volume_level',
               'is_volume_muted', 'source', 'source_list', 'media_title', 'unit_of_measurement',
-              'device_class', 'event_type')
+              'device_class', 'event_type', 'percentage', 'percentage_step', 'preset_mode', 'preset_modes')
 
-STATIC_ACTIONS = {'light': ['on', 'off', 'brightness'], 'switch': ['on', 'off'],
+STATIC_ACTIONS = {'fan': ['on','off','percentage','preset'], 'light': ['on', 'off', 'brightness'], 'switch': ['on', 'off'],
                   'input_boolean': ['on', 'off'], 'button': ['press'], 'input_button': ['press'],
                   'media_player': ['on', 'off', 'play', 'pause', 'volume', 'mute', 'source']}
 
@@ -17,13 +17,13 @@ STATIC_ACTIONS = {'light': ['on', 'off', 'brightness'], 'switch': ['on', 'off'],
 def clean_value(entity, action, value):
     if action not in STATIC_ACTIONS.get(entity.split('.')[0], []):
         raise ValueError('Comando non supportato dal dispositivo Home Assistant')
-    if action in ('brightness', 'volume'):
+    if action in ('brightness', 'volume', 'percentage'):
         if type(value) is not int or not 0 <= value <= 100:
             raise ValueError('Inserisci una percentuale intera da 0 a 100')
     elif action == 'mute':
         if type(value) is not bool:
             raise ValueError('Stato silenzioso non valido')
-    elif action == 'source':
+    elif action in ('source','preset'):
         if not isinstance(value, str) or not 1 <= len(value) <= 200:
             raise ValueError('Sorgente non valida')
     else:
@@ -40,6 +40,12 @@ def actions(state):
         return ['on', 'off'] + (['brightness'] if set(attrs.get('supported_color_modes') or []) - {'onoff', 'unknown'} else [])
     if domain in ('button', 'input_button'):
         return ['press']
+    if domain == 'fan':
+        flags = attrs.get('supported_features',0)
+        if type(flags) is not int:return []
+        result=[action for action,bit in [('on',32),('off',16),('percentage',1)] if flags & bit]
+        if flags & 8 and isinstance(attrs.get('preset_modes'),list) and attrs['preset_modes']:result.append('preset')
+        return result
     if domain == 'media_player':
         flags = attrs.get('supported_features', 0)
         if type(flags) is not int:
@@ -57,12 +63,15 @@ def plan(widget, action, value, states):
         raise ValueError('Comando non supportato dal dispositivo')
     domain = entity.split('.')[0]
     service = {'on':'turn_on','off':'turn_off','brightness':'turn_on','press':'press',
-               'play':'media_play','pause':'media_pause','volume':'volume_set','mute':'volume_mute','source':'select_source'}[action]
+               'play':'media_play','pause':'media_pause','volume':'volume_set','mute':'volume_mute','source':'select_source','percentage':'set_percentage','preset':'set_preset_mode'}[action]
     data = {}
-    if action in ('brightness','volume'):
+    if action in ('brightness','volume','percentage'):
         if type(value) is not int or not 0 <= value <= 100:
             raise ValueError('Inserisci una percentuale intera da 0 a 100')
-        data = {'brightness_pct':value} if action == 'brightness' else {'volume_level':value/100}
+        data = {'percentage':value} if action=='percentage' else {'brightness_pct':value} if action == 'brightness' else {'volume_level':value/100}
+    elif action == 'preset':
+        if not isinstance(value,str) or value not in (state.get('attributes',{}).get('preset_modes') or []):raise ValueError('Modalita ventilazione non disponibile')
+        data={'preset_mode':value}
     elif action == 'mute':
         if type(value) is not bool:
             raise ValueError('Stato silenzioso non valido')

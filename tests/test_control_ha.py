@@ -26,6 +26,42 @@ class HAWidgetTests(unittest.TestCase):
         self.e.features.add_widget(self.ctx(type='homeassistant',entity_id=entity,name='HA device',room='Test'))
         return binding(self.e.features.widgets(self.layout['project'])[-1])
 
+    def test_fan_import_capabilities_percentage_and_preset(self):
+        state={'entity_id':'fan.vmc','state':'on','attributes':{'supported_features':57,'percentage':30,'preset_mode':'auto','preset_modes':['auto','night']}}
+        self.ha.states.append(state);key=self.add('fan.vmc')
+        self.assertFalse(self.ha.writes())
+        device=self.e.snapshot()['devices'][-1]
+        self.assertEqual(device['ha_actions'],['on','off','percentage','preset'])
+        self.assertEqual(device['attributes']['preset_modes'],['auto','night'])
+        for action,value,service,data in [('percentage',0,'set_percentage',{'percentage':0}),('percentage',65,'set_percentage',{'percentage':65}),('preset','night','set_preset_mode',{'preset_mode':'night'})]:
+            p=self.ctx(device=key,action=action,value=value);p['token']=self.e.ha_widgets.preview(p)['token'];self.e.ha_widgets.apply(p)
+            self.assertEqual(self.ha.writes()[-1]['service'],service);self.assertEqual(self.ha.writes()[-1]['service_data'],data)
+        for action,value in [('percentage',101),('percentage',True),('percentage',float('nan')),('preset','invented')]:
+            with self.assertRaises(ValueError):self.e.ha_widgets.preview(self.ctx(device=key,action=action,value=value))
+        p=self.ctx(device=key,action='preset',value='night');p['token']=self.e.ha_widgets.preview(p)['token'];state['attributes']['preset_modes']=['auto']
+        with self.assertRaises(ValueError):self.e.ha_widgets.apply(p)
+        state['state']='unavailable'
+        with self.assertRaises(ValueError):self.e.ha_widgets.preview(self.ctx(device=key,action='off'))
+
+    def test_fan_features_are_not_assumed(self):
+        for flags in [0,None,'57',True]:
+            self.assertEqual(actions({'entity_id':'fan.test','attributes':{'supported_features':flags}}),[])
+        self.assertEqual(actions({'entity_id':'fan.test','attributes':{'supported_features':48}}),['on','off'])
+        self.assertEqual(actions({'entity_id':'fan.test','attributes':{'supported_features':8,'preset_modes':[]}}),[])
+
+    def test_fan_scheduled_speed_is_deduplicated_and_rechecked(self):
+        from datetime import datetime,timezone
+        from zoneinfo import ZoneInfo
+        state={'entity_id':'fan.vmc','state':'on','attributes':{'supported_features':57,'percentage':30}}
+        self.ha.states.append(state);key=self.add('fan.vmc');now=datetime.now(timezone.utc).replace(second=0,microsecond=0);local=now.astimezone(ZoneInfo('Europe/Rome'))
+        record={'id':'vmc','name':'VMC mattino','kind':'schedule','room':'Test','actions':[{'device':key,'action':'percentage','value':30}],'triggers':[{'id':'morning','kind':'time','time':local.strftime('%H:%M'),'days':[local.weekday()],'value':60}]}
+        self.e.save(self.ctx(record=record));preview=self.e.preview(self.ctx(id='vmc'));self.e.activate(self.ctx(id='vmc',enabled=True,preview_hash=preview['preview_hash']))
+        raw=self.e.read();raw['projects'][self.layout['project']][0]['activated_at']=now.isoformat();self.e.write(raw)
+        self.e.tick(now);self.e.tick(now)
+        self.assertEqual(len(self.ha.writes()),1);self.assertEqual(self.ha.writes()[0]['service_data'],{'percentage':60})
+        state['attributes']['supported_features']=48
+        with self.assertRaises(ValueError):self.e.preview(self.ctx(id='vmc'))
+
     def test_import_is_read_only_and_prevents_duplicates(self):
         self.add('light.philips')
         with self.assertRaises(ValueError):self.add('light.philips')
