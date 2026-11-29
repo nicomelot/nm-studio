@@ -50,8 +50,8 @@ def render_dashboard(approved, url_path):
         return prefix + '-' + hashlib.sha256(identity.encode()).hexdigest()[:12]
 
     def button(title, path, icon='mdi:arrow-right'):
-        return {'type': 'button', 'name': title, 'icon': icon, 'icon_height': '32px',
-                'grid_options': {'columns': 12, 'rows': 2},
+        return {'type': 'button', 'name': title, 'icon': icon, 'icon_height': '24px',
+                'grid_options': {'columns': 6, 'rows': 2},
                 'tap_action': {'action': 'navigate', 'navigation_path': '/' + url_path + '/' + path}}
 
     def view(title, path, sections, parent=None):

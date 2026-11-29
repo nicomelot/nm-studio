@@ -1,3 +1,10 @@
+## 5.52.0
+
+- Preferiti in griglia compatta a due colonne; maniglie di trascinamento visibili soltanto durante Riordina.
+- Popup: comandi principali subito disponibili; calendario, ferie e opzioni raccolti in una sezione apribile. Rimossi caratteri errati quando manca una percentuale.
+- Planimetria adattata alle proporzioni dell'immagine, senza zoom iniziale forzato su telefono. Recuperate le coordinate verticali legacy serializzate con chiave true invece di y; coordinate invalide segnalate.
+- Navigazione generata con icone e pulsanti ambiente piu piccoli.
+
 ## 5.51.0
 
 - Interfaccia compatta: nuove panoramiche con due schede per riga; comandi, programmazione e preferiti nel popup. Nome, stato e percentuale restano visibili.
