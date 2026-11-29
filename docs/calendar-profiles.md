@@ -42,3 +42,12 @@ Aprire un popup e scegliere **Termina ferie**. Selezionare i profili ferie abili
 Premere **Anteprima fine ferie**, leggere l’elenco e confermare. Viene modificato soltanto il flag di abilitazione ferie; date, fasce, settimane, festivi e stato del programma principale restano salvati. Un programma in pausa resta in pausa; eventuali festivi abilitati hanno ancora precedenza sulla settimana. La ripresa riguarda le fasce future: non vengono inviati comandi immediati né recuperati orari trascorsi.
 
 Un dispositivo offline non impedisce di disattivarne le ferie se Home Assistant può salvare il relativo profilo. In caso di interruzione viene indicato quali dispositivi hanno confermato il salvataggio: verificare i restanti prima di ripetere l’operazione.
+
+
+### Forzatura temporanea clima (5.47.0)
+
+Dal popup di un termostato con settimana NM salvata e attiva, scegliere temperatura e durata (1/2/4/8/24 ore), poi premere Mantieni temperatura. La richiesta viene salvata nell'helper di attivazione HA; il programmatore dell'add-on la applica al controllo successivo. Il browser puo essere chiuso. La modalita HVAC non cambia e un termostato spento non viene acceso.
+
+Durante la forzatura le fasce della settimana sono sospese per quel termostato. Alla scadenza o con Riprendi programma viene applicata una volta l'ultima fascia valida negli otto giorni precedenti, considerando i profili calendario. Se manca una fascia la ripresa resta in attesa con segnalazione. Dopo un riavvio una forzatura gia elaborata viene ripresa o conclusa secondo la scadenza; una richiesta mai elaborata e gia scaduta non viene eseguita. Home Assistant e add-on devono essere operativi per inviare comandi.
+
+Salvare una nuova settimana elimina la forzatura; sospendere la settimana impedisce ulteriori comandi. Un altro programma NM attivo sullo stesso dispositivo mantiene la precedenza. Automazioni esterne e modifiche manuali del dispositivo non vengono bloccate: questa funzione sospende soltanto la settimana della card NM. Non e una regolazione continua del setpoint. Invii falliti o ambigui non vengono ripetuti automaticamente: verificare il registro e lo stato fisico, poi richiedere una nuova forzatura se necessario.

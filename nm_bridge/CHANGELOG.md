@@ -1,3 +1,9 @@
+## 5.47.0
+
+- Termostati: forzatura della temperatura per 1, 2, 4, 8 o 24 ore e pulsante Riprendi programma.
+- Scadenza persistente e ripresa della fascia corrente gestite dal programmatore NM anche a browser chiuso, con registro degli esiti.
+- Richiede una settimana NM valida e attiva; non cambia la modalita HVAC. Programmi sospesi o in conflitto non eseguono la forzatura.
+
 ## 5.46.0
 
 - Popup luci: selettore colore RGB e bianco regolabile in kelvin per entita HA compatibili.

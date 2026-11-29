@@ -18,6 +18,54 @@ class ClimateCardsTests(unittest.TestCase):
         self.version='a'*32
         for eid in self.ids:self.ha.states.append({'entity_id':eid,'state':json.dumps({'v':self.version,'s':[['08:00',22]]}),'attributes':{}})
         self.ha.states.append({'entity_id':'input_text.commit','state':json.dumps({'v':self.version,'enabled':True}),'last_changed':(self.now-timedelta(minutes=2)).isoformat(),'attributes':{}})
+    def hold(self, until=None, resume=False, temperature=23):
+        self.ha.states[-1]['state']=json.dumps({'v':self.version,'enabled':True,'hold':{'id':'c'*32,'temperature':temperature,'until':until or (self.now+timedelta(hours=2)).timestamp(),'resume':resume}})
+
+    def test_hold_suppresses_week_and_survives_engine_restart(self):
+        self.hold()
+        self.engine.tick(self.now)
+        self.engine.tick(self.now+timedelta(seconds=10))
+        restarted=m.ControlEngine(self.tmp.name,lambda:copy.deepcopy(self.layout),lambda:self.ha)
+        restarted.tick(self.now+timedelta(minutes=1))
+        self.assertEqual([w['service_data'] for w in self.ha.writes()],[{'temperature':23}])
+        restarted.tick(self.now+timedelta(hours=3))
+        restarted.tick(self.now+timedelta(hours=3,seconds=10))
+        self.assertEqual([w['service_data'] for w in self.ha.writes()],[{'temperature':23},{'temperature':22}])
+
+    def test_resume_uses_current_slot_not_temperature_before_hold(self):
+        for s in self.ha.states:
+            if s['entity_id'] in self.ids:s['state']=json.dumps({'v':self.version,'s':[['08:00',22],['09:00',19]]})
+        self.hold();self.engine.tick(self.now)
+        self.hold(resume=True);self.engine.tick(self.now+timedelta(hours=1))
+        self.assertEqual(self.ha.writes()[-1]['service_data'],{'temperature':19})
+        self.engine.tick(self.now+timedelta(hours=1,seconds=10))
+        self.assertEqual(len(self.ha.writes()),2)
+
+    def test_stale_hold_does_not_send_after_downtime(self):
+        self.hold(until=(self.now-timedelta(hours=1)).timestamp())
+        self.engine.tick(self.now+timedelta(minutes=5))
+        self.assertEqual(self.ha.writes(),[])
+
+    def test_pausing_cancels_hold_without_restoring_or_commanding(self):
+        self.hold();self.engine.tick(self.now)
+        state=json.loads(self.ha.states[-1]['state']);state['enabled']=False;self.ha.states[-1]['state']=json.dumps(state)
+        self.engine.tick(self.now+timedelta(hours=3))
+        self.assertEqual(len(self.ha.writes()),1)
+
+    def test_invalid_hold_blocks_program_and_has_diagnostic(self):
+        for until,temp in [(float('nan'),23),((self.now+timedelta(days=2)).timestamp(),23),((self.now+timedelta(hours=1)).timestamp(),1000)]:
+            self.hold(until=until,temperature=temp);self.engine.tick(self.now)
+        self.assertEqual(self.ha.writes(),[])
+
+    def test_ambiguous_hold_send_is_not_retried(self):
+        self.hold();original=self.ha.call
+        def fail(method,**kw):
+            if method=='call_service' and kw.get('domain')=='climate':raise RuntimeError('Connection lost')
+            return original(method,**kw)
+        self.ha.call=fail;self.engine.tick(self.now)
+        self.ha.call=original;self.engine.tick(self.now+timedelta(seconds=10))
+        self.assertEqual(self.ha.writes(),[])
+
     def test_week_runs_in_existing_engine_and_is_deduplicated(self):
         self.engine.tick(self.now);self.engine.tick(self.now)
         self.assertEqual(len(self.ha.writes()),1)
@@ -57,5 +105,5 @@ class ClimateCardsTests(unittest.TestCase):
             c.prepare(card,ws,root,root);c.prepare(card,ws,root,root)
             self.assertEqual(len(ws.created),17);self.assertEqual(len(card['schedule']['days']),7)
             self.assertEqual(card['filter_alarm'],'binary_sensor.manual')
-            self.assertTrue((Path(root)/'www/nm-control/nm-climate-card-5.43.1.js').exists())
+            self.assertTrue((Path(root)/'www/nm-control/nm-climate-card-5.47.0.js').exists())
 
