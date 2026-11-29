@@ -114,7 +114,7 @@ def clean_actions(raw, layout):
             raise ValueError('Dispositivo cambiato, mancante o duplicato: aggiorna il progetto')
         w = matches[0]
         entity = w.get('entity_id', '')
-        if not ENTITY.fullmatch(entity) and not (w['type']=='homeassistant' and re.fullmatch(r'(light|switch|input_boolean|button|input_button|media_player)\.[a-z0-9_]+', entity)):
+        if not ENTITY.fullmatch(entity) and not (w['type']=='homeassistant' and re.fullmatch(r'(fan|light|switch|input_boolean|button|input_button|media_player)\.[a-z0-9_]+', entity)):
             raise ValueError('Associa prima il dispositivo a una entità Home Assistant')
         # Multiple actions for the same climate are valid (mode then setpoint).
         key = (entity, a.get('action'))
@@ -187,7 +187,7 @@ def slot_actions(record, trigger=None):
         return copy.deepcopy(record['slot_actions'][trigger['id']])
     actions = copy.deepcopy(record['actions'])
     if trigger and 'value' in trigger:
-        if len(actions) != 1 or actions[0]['action'] not in ('temperature', 'brightness', 'position', 'volume'):
+        if len(actions) != 1 or actions[0]['action'] not in ('temperature', 'brightness', 'position', 'volume', 'percentage'):
             raise ValueError('Un valore per fascia richiede una singola azione numerica')
         actions[0]['value'] = trigger['value']
     return actions

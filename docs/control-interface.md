@@ -99,3 +99,12 @@ Gli avvisi comprendono una porta/finestra aperta nella stessa stanza mentre un c
 Mostra dispositivi apre l’elenco; toccare una lettura o un avviso apre i dettagli HA. La card non invia servizi né comandi; gli eventuali controlli dei dettagli HA restano quelli dell’entità. Gli avvisi sono un riepilogo visivo aggiornato da HA mentre la vista è aperta, non notifiche persistenti né automazioni in background.
 
 L’aggiornamento dell’add-on non riscrive la plancia. Aprire il generatore e verificare l’anteprima: le viste già personalizzate o rimosse in HA restano intatte. Per vedere i nuovi riepiloghi senza alterare una vista personalizzata creare una nuova Panoramica. Preferiti, popup, associazioni e programmi precedenti restano disponibili.
+
+
+## VMC e ventilazione da Home Assistant (5.49.0)
+
+In Aggiungi da Home Assistant cercare l'entita fan della VMC e assegnarle nome e ambiente. L'importazione non invia comandi. Apri mostra stato, velocita e modalita riportati dal dispositivo; i comandi disponibili dipendono dalle capacita HA. Velocita da 0 a 100 (0 richiede arresto) e modalita possono modificare il funzionamento o accendere il dispositivo secondo la sua integrazione: controllare l'anteprima prima di inviare.
+
+Scenari e programmi NM supportano le stesse azioni, con percentuale anche diversa per fascia. Le modalita sono quelle pubblicate dalla VMC, senza inventare Eco/Boost/Auto. L'indisponibilita o la perdita di una capacita impediscono l'invio. La Panoramica generata usa la card nativa HA per accedere ai dettagli della ventilazione.
+
+Questo passaggio collega entita gia esistenti; non configura registri Modbus o GA KNX della VMC. CO2, umidita e allarme filtro possono essere importati come sensori separati; associazione automatica e reset filtro non sono inclusi.
