@@ -22,3 +22,10 @@ La pagina iniziale si sceglie da HA → Impostazioni → Plance → menu della p
 - Dopo il salvataggio delle associazioni, il pulsante Continua apre il nuovo generatore.
 - Avvio guidato mostra tre passaggi; connessione KNX, diagnostica, personalizzazione e pubblicazione precedente sono espandibili.
 - L'automazione del percorso non invia comandi fisici e non cambia l'impianto durante la generazione grafica.
+
+
+### Colore luci (5.46.0)
+
+I popup NM delle luci HA mostrano il selettore RGB per modalita hs, xy, rgb, rgbw e rgbww. Il bianco regolabile appare per color_temp con limiti min/max in kelvin dichiarati dall'entita. I widget limitati a on/off o solo off non aggiungono comandi colore. Per una luce importata manualmente da HA, usare il widget completo.
+
+Applica colore/Applica bianco inviano light.turn_on (rgb_color oppure color_temp_kelvin), quindi accendono anche una luce spenta. Aprire il popup o scegliere un valore non invia comandi. Lo stato attuale ricevuto da HA e mostrato separatamente e gli aggiornamenti non sovrascrivono la selezione in corso. Le programmazioni settimanali restano on/off e luminosita; non sono stati aggiunti GA colore, effetti o canali bianchi separati RGBW/RGBWW.
