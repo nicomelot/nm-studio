@@ -22,6 +22,19 @@ def save_request(data):
 
 
 class SessionTests(unittest.TestCase):
+    def test_demo_choice_survives_restart_and_real_project_saves(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sessions = Sessions(folder)
+            data = sessions.prepare(imported())
+            sessions.save({**save_request(data), 'demo_devices': True})
+            restored = Sessions(folder).resume('a' * 64)
+            self.assertTrue(restored['lab_demo_devices'])
+            sessions.save(save_request(restored))
+            self.assertTrue(sessions.resume('a' * 64)['lab_demo_devices'])
+            restored = sessions.resume('a' * 64)
+            sessions.save({**save_request(restored), 'demo_devices': False})
+            self.assertFalse(sessions.resume('a' * 64)['lab_demo_devices'])
+
     def test_save_resume_changes_and_isolated_projects(self):
         with tempfile.TemporaryDirectory() as folder:
             sessions = Sessions(folder)

@@ -70,9 +70,9 @@ def preview(payload, entities):
                 'tap_action': {'action': 'more-info'},
                 'icon_tap_action': {'action': 'more-info'},
                 'hold_action': {'action': 'more-info'}}
-        if item['kind'] in ('climate','light','dimmer','cover'):card=climate_card_config(plan['project'],ident,item['name'])
+        if item['kind'] in ('climate','light','dimmer','rgb','cover'):card=climate_card_config(plan['project'],ident,item['name'])
         rooms.setdefault(item['room'], []).append(card)
-        category = {'light': 'Luci', 'dimmer': 'Luci', 'cover': 'Motorizzazioni',
+        category = {'rgb':'Luci','fan':'Ventilazione','light': 'Luci', 'dimmer': 'Luci', 'cover': 'Motorizzazioni',
                     'climate': 'Clima', 'scene': 'Scene'}.get(item['kind'], 'Sensori')
         categories.setdefault(category, {}).setdefault(item['room'], []).append(card)
         for control in item['controls']:
