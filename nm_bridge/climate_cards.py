@@ -237,6 +237,14 @@ def upgrade(ws, root='/data'):
             provision_favorites(ws,data)
             provision_favorite_order(ws,data)
             install_resource(ws)
+        # Refresh an already-installed floorplan resource without rewriting views.
+        resources = ws.call('lovelace/resources')
+        if any(str(r.get('url','')).startswith('/local/nm-control/nm-floorplan-card-') for r in resources):
+            try:
+                from .diagram_publisher import install_resource as install_floorplan
+            except ImportError:
+                from diagram_publisher import install_resource as install_floorplan
+            install_floorplan(ws)
 
 
 def provision_favorites(ws, data):

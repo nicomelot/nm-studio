@@ -27,6 +27,18 @@ class ClimateCardsTests(unittest.TestCase):
         self.assertFalse(c.command_only({**group,'name':'Tapparella cucina'}))
         self.assertFalse(c.command_only({'type':'light','name':'Luci generali'}))
 
+    def test_upgrade_refreshes_only_preexisting_floorplan_resource(self):
+        from unittest.mock import Mock, patch
+        ws=Mock()
+        with patch.object(c,'read',return_value={}), patch('nm_bridge.diagram_publisher.install_resource') as install:
+            ws.call.return_value=[]
+            c.upgrade(ws,self.tmp.name)
+            install.assert_not_called()
+            ws.call.return_value=[{'url':'/local/nm-control/nm-floorplan-card-5.34.1.js'}]
+            c.upgrade(ws,self.tmp.name)
+            install.assert_called_once_with(ws)
+            self.assertTrue(all(call.args==('lovelace/resources',) for call in ws.call.call_args_list))
+
     def hold(self, until=None, resume=False, temperature=23):
         self.ha.states[-1]['state']=json.dumps({'v':self.version,'enabled':True,'hold':{'id':'c'*32,'temperature':temperature,'until':until or (self.now+timedelta(hours=2)).timestamp(),'resume':resume}})
 
